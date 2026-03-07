@@ -40,7 +40,7 @@ export default function Dashboard() {
     return (
         <div className="dashboard-container">
             <header className="page-header">
-                <h1>📊 Hlavní pult</h1>
+                <h1>📊 Dashboard</h1>
                 <p>Přehled vašeho podnikání v reálném čase</p>
             </header>
 
@@ -107,7 +107,7 @@ export default function Dashboard() {
                                             </span>
                                         </td>
                                         <td>
-                                            <a href={inv.pdf_url} target="_blank" rel="noopener noreferrer" className="btn-small">PDF</a>
+                                            <a href={`http://localhost:8001${inv.pdf_url}`} target="_blank" rel="noopener noreferrer" className="btn-small">PDF</a>
                                         </td>
                                     </tr>
                                 ))

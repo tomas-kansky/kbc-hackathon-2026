@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api';
 import { useModal } from '../components/ModalContext';
@@ -15,12 +15,38 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
 
   // NACE aktivity a vlastní služby
   const [activities, setActivities] = useState<any[]>([]);
+  const [customActivities, setCustomActivities] = useState<string[]>([]);
   const [selectedActivities, setSelectedActivities] = useState<string[]>([]);
   const [mainServices, setMainServices] = useState('');
+
+  // Našeptávač CZ-NACE
+  const [suggestions, setSuggestions] = useState<any[]>([]);
+  const [searching, setSearching] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const navigate = useNavigate();
   const { showModal } = useModal();
+
+  // Hledání v NACE při psaní
+  useEffect(() => {
+    const timer = setTimeout(async () => {
+      if (mainServices.trim().length >= 3) {
+        setSearching(true);
+        try {
+          const res = await api.get(`/company/nace/search?q=${encodeURIComponent(mainServices)}`);
+          setSuggestions(res.data);
+        } catch (err) {
+          console.error("Chyba vyhledávání NACE", err);
+        } finally {
+          setSearching(false);
+        }
+      } else {
+        setSuggestions([]);
+      }
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [mainServices]);
 
   const handleFetchAres = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,15 +56,42 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
       const res = await api.get(`/company/ares/${ico}`);
       setAresData(res.data);
       if (res.data.activities) {
-        setActivities(res.data.activities);
-        // Defaultně zaškrtneme všechny získané aktivity
-        setSelectedActivities(res.data.activities.map((a: any) => a.description));
+        const aresActs = res.data.activities.map((a: any) => ({ ...a, isAres: true }));
+        setActivities(aresActs);
+        setSelectedActivities(aresActs.map((a: any) => a.description));
       }
+      setCustomActivities([]);
     } catch (err: any) {
       showModal({ title: 'Chyba ARES', message: err.response?.data?.detail || 'Chyba při načítání dat z ARES. Zkontrolujte IČO.', type: 'error' });
     } finally {
       setFetchingAres(false);
     }
+  };
+
+  const handleAddCustomActivity = (code?: string, suggestion?: any) => {
+    const desc = suggestion ? suggestion.description : mainServices.trim();
+    if (!desc) return;
+
+    if (suggestion) {
+      // Pokud je to z NACE číselníku, přidáme to jako NACE aktivitu
+      if (!activities.find(a => a.code === suggestion.code)) {
+        setActivities(prev => [...prev, { ...suggestion, isAres: false }]);
+        setSelectedActivities(prev => [...prev, suggestion.description]);
+      }
+    } else {
+      // Jinak jako obyčejný string
+      if (!customActivities.includes(desc) && !selectedActivities.includes(desc)) {
+        setCustomActivities(prev => [...prev, desc]);
+        setSelectedActivities(prev => [...prev, desc]);
+      }
+    }
+    setMainServices('');
+    setSuggestions([]);
+  };
+
+  const handleRemoveCustomActivity = (desc: string) => {
+    setCustomActivities(prev => prev.filter(a => a !== desc));
+    setSelectedActivities(prev => prev.filter(a => a !== desc));
   };
 
   const handleActivityToggle = (desc: string) => {
@@ -50,27 +103,22 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
   };
 
   const handleSaveInit = async () => {
-    // Validace: musí mít vybranou aspoň jednu činnost nebo vlastní text
-    const hasSelectedAres = selectedActivities.length > 0;
-    const hasCustomText = mainServices.trim().length > 0;
+    const hasSelected = selectedActivities.length > 0;
 
-    if (!hasSelectedAres && !hasCustomText) {
-      showModal({ title: 'Chybí údaje', message: 'Vyberte alespoň jednu oblast podnikání ze seznamu, nebo doplňte vlastní (Další služby).', type: 'error' });
+    if (!hasSelected) {
+      showModal({ title: 'Chybí údaje', message: 'Vyberte alespoň jednu oblast podnikání nebo doplňte vlastní.', type: 'error' });
       return;
     }
 
     setSaving(true);
     try {
-      const customServicesArray = mainServices.split(',').map(s => s.trim()).filter(s => s);
-      const finalServices = [...selectedActivities, ...customServicesArray];
-
       const payload = {
         ico: aresData.ico,
         company_name: aresData.company_name,
         address: aresData.address,
         bank_account: bankAccount,
         vat_regime: aresData.is_vat_payer ? 'Plátce DPH' : 'Neplátce',
-        main_services: finalServices,
+        main_services: selectedActivities, // Pro backend sjednotíme jako main_services
         activities: activities,
         selected_activities: selectedActivities
       };
@@ -124,9 +172,6 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
                 <li><strong>Co budete potřebovat:</strong> Platný průkaz totožnosti (OP). Pro volné živnosti nepotřebujete dokládat kvalifikaci.</li>
                 <li><strong>Přidělení IČO:</strong> Identifikační číslo vám bude přiděleno obvykle do několika pracovních dnů (často i dříve). <strong>Jakmile ho získáte, vraťte se sem k asistentovi!</strong></li>
               </ol>
-              <p style={{ marginTop: '0.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                🌐 <a href="https://www.rzp.cz/" target="_blank" rel="noreferrer" style={{ color: 'var(--primary-color)', textDecoration: 'none' }}>Přejít na Živnostenský rejstřík (RZP.cz)</a> nebo navštívit <a href="https://obcan.portal.gov.cz/" target="_blank" rel="noreferrer" style={{ color: 'var(--primary-color)', textDecoration: 'none' }}>Portál občana</a>.
-              </p>
             </div>
           </div>
         </div>
@@ -158,10 +203,11 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
               Toto jsou oblasti činnosti zjištěné z ARES. Zaškrtněte nebo odškrtněte to, čemu se aktuálně reálně věnujete. Pro AI je to klíčové.
             </p>
 
-            {activities.length > 0 ? (
-              <div style={{ marginBottom: '2rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {activities.map((act) => (
-                  <label key={act.code} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', cursor: 'pointer', fontWeight: 'normal' }}>
+            <div style={{ marginBottom: '2rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              {/* Sekce ARES aktivit */}
+              {activities.map((act) => (
+                <div key={act.code} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', padding: '0.75rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
+                  <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', cursor: 'pointer', fontWeight: 'normal', margin: 0 }}>
                     <input
                       type="checkbox"
                       checked={selectedActivities.includes(act.description)}
@@ -173,23 +219,85 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
                       <small style={{ color: 'var(--text-secondary)' }}>CZ-NACE kód: {act.code}</small>
                     </span>
                   </label>
-                ))}
-              </div>
-            ) : (
-              <p style={{ color: '#f59e0b', marginBottom: '1rem' }}>ARES neobsahoval žádné CZ-NACE záznamy o oborech činnosti.</p>
-            )}
+                  {act.isAres ? (
+                    <span style={{ fontSize: '0.8rem', color: '#10b981', background: '#ecfdf5', padding: '2px 8px', borderRadius: '4px' }}>
+                      ✓ Synchronizováno s ARES
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setActivities(prev => prev.filter(a => a.code !== act.code));
+                        setSelectedActivities(prev => prev.filter(s => s !== act.description));
+                      }}
+                      style={{ padding: '4px 8px', background: 'transparent', color: '#ef4444', border: 'none', cursor: 'pointer', fontSize: '1.2rem' }}
+                    >
+                      &times;
+                    </button>
+                  )}
+                </div>
+              ))}
 
-            <div className="form-group" style={{ marginTop: '1.5rem' }}>
-              <label>Další služby / Upřesnění (volitelné)</label>
-              <input
-                type="text"
-                value={mainServices}
-                onChange={e => setMainServices(e.target.value)}
-                placeholder="Napište další oblasti vlastními slovy, oddělte čárkou..."
-              />
+              {/* Sekce vlastních aktivit */}
+              {customActivities.map((act, idx) => (
+                <div key={`custom-${idx}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', padding: '0.75rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer', fontWeight: 'normal', margin: 0 }}>
+                    <input
+                      type="checkbox"
+                      checked={selectedActivities.includes(act)}
+                      onChange={() => handleActivityToggle(act)}
+                      style={{ width: '20px', height: '20px', cursor: 'pointer' }}
+                    />
+                    <strong>{act}</strong>
+                  </label>
+                  <button
+                    onClick={() => handleRemoveCustomActivity(act)}
+                    style={{ padding: '4px 8px', background: 'transparent', color: '#ef4444', border: 'none', cursor: 'pointer', fontSize: '1.2rem' }}
+                    title="Odebrat"
+                  >
+                    &times;
+                  </button>
+                </div>
+              ))}
             </div>
 
-            <button onClick={handleSaveInit} disabled={saving} style={{ width: '100%', marginTop: '1rem', padding: '1rem', fontSize: '1.1rem' }}>
+            <div className="form-group" style={{ marginTop: '1.5rem', position: 'relative' }}>
+              <label>Přidat vlastní službu / Upřesnění</label>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <input
+                  type="text"
+                  value={mainServices}
+                  onChange={e => setMainServices(e.target.value)}
+                  onKeyDown={e => e.key === 'Enter' && handleAddCustomActivity()}
+                  placeholder="Napište název služby (např. Programování webů)..."
+                  style={{ flex: 1 }}
+                />
+                <button type="button" onClick={() => handleAddCustomActivity()} style={{ whiteSpace: 'nowrap' }}>Přidat</button>
+              </div>
+
+              {/* Našeptávač */}
+              {(searching || suggestions.length > 0) && (
+                <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'white', border: '1px solid #e2e8f0', borderRadius: '4px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)', zIndex: 50, marginTop: '2px', maxHeight: '200px', overflowY: 'auto' }}>
+                  {searching ? (
+                    <div style={{ padding: '0.75rem', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Hledám v CZ-NACE...</div>
+                  ) : (
+                    suggestions.map((s, idx) => (
+                      <div
+                        key={idx}
+                        onClick={() => handleAddCustomActivity(undefined, s)}
+                        style={{ padding: '0.75rem', cursor: 'pointer', borderBottom: '1px solid #f1f5f9', fontSize: '0.9rem' }}
+                        onMouseEnter={e => (e.currentTarget.style.background = '#f8fafc')}
+                        onMouseLeave={e => (e.currentTarget.style.background = 'white')}
+                      >
+                        <div style={{ fontWeight: 'bold' }}>{s.description}</div>
+                        <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Kód: {s.code}</div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+
+            <button onClick={handleSaveInit} disabled={saving} style={{ width: '100%', marginTop: '2rem', padding: '1rem', fontSize: '1.1rem' }}>
               {saving ? 'Ukládám a konfigruji AI pro vaše obory...' : 'Uložit a začít používat aplikaci'}
             </button>
           </div>
