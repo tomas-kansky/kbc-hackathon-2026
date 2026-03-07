@@ -51,3 +51,29 @@ def get_tax_deadlines(user_id: str):
     for doc in docs:
         doc["_id"] = str(doc["_id"])
     return docs
+
+chat_collection = db['chat_history']
+
+def get_chat_history(user_id: str):
+    """Vrátí chronologicky uspořádanou historii chatu pro daného uživatele."""
+    docs = list(chat_collection.find({"user_id": user_id}).sort("created_at", 1))
+    for doc in docs:
+        doc["_id"] = str(doc["_id"])
+    return docs
+
+def save_chat_message(user_id: str, role: str, content: str, action: dict = None):
+    """Uloží jednu zprávu do historie."""
+    import time
+    msg = {
+        "user_id": user_id,
+        "role": role,
+        "content": content,
+        "created_at": time.time()
+    }
+    if action:
+        msg["action"] = action
+    chat_collection.insert_one(msg)
+
+def clear_chat_history(user_id: str):
+    """Smaže veškerou historii chatu pro uživatele."""
+    chat_collection.delete_many({"user_id": user_id})

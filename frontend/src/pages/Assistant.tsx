@@ -90,6 +90,20 @@ export default function Assistant() {
     };
 
     useEffect(() => {
+        const fetchHistory = async () => {
+            try {
+                const res = await api.get('/chat/history');
+                if (res.data && res.data.messages) {
+                    setMessages(res.data.messages);
+                }
+            } catch (err) {
+                console.error("Failed to load chat history", err);
+            }
+        };
+        fetchHistory();
+    }, []);
+
+    useEffect(() => {
         scrollToBottom();
     }, [messages]);
 
@@ -138,6 +152,16 @@ export default function Assistant() {
         }
     };
 
+    const handleClearHistory = async () => {
+        try {
+            await api.delete('/chat/history');
+            setMessages([]);
+            setLastUserMessage(null);
+        } catch (error) {
+            console.error("Failed to clear history", error);
+        }
+    };
+
     return (
         <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 4rem)', background: '#ffffff', borderRadius: '12px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)', overflow: 'hidden' }}>
 
@@ -146,21 +170,34 @@ export default function Assistant() {
             <div style={{ padding: '1.5rem 2rem', borderBottom: '1px solid var(--border-color)', background: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                     <h1 style={{ margin: 0, fontSize: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <span>💬</span> Dashboard
+                        <span>💬</span> Asistent
                     </h1>
                     <p style={{ margin: '0.25rem 0 0 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
                         Řekněte asistentovi, co potřebujete – fakturu, zaúčtovat výdaj, nebo zeptejte se na daně.
                     </p>
                 </div>
-                <button
-                    onClick={() => showModal({ title: 'Co asistent umí?', message: <GuideContent />, type: 'info', confirmText: 'Rozumím', maxWidth: '700px' })}
-                    style={{ background: 'transparent', border: '1px solid var(--border-color)', borderRadius: '8px', cursor: 'pointer', fontSize: '1.2rem', padding: '0.5rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)', transition: 'all 0.2s', fontWeight: 500 }}
-                    title="Návod, co asistent umí"
-                    onMouseOver={e => { e.currentTarget.style.background = 'white'; e.currentTarget.style.color = 'var(--text-main)'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
-                    onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-secondary)'; e.currentTarget.style.borderColor = 'var(--border-color)'; }}
-                >
-                    <span>📖</span>
-                </button>
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    {messages.length > 0 && (
+                        <button
+                            onClick={handleClearHistory}
+                            style={{ background: 'transparent', border: '1px solid var(--border-color)', borderRadius: '8px', cursor: 'pointer', fontSize: '1.2rem', padding: '0.5rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)', transition: 'all 0.2s', fontWeight: 500 }}
+                            title="Smazat historii konverzace"
+                            onMouseOver={e => { e.currentTarget.style.background = '#fee2e2'; e.currentTarget.style.color = '#ef4444'; e.currentTarget.style.borderColor = '#fca5a5'; }}
+                            onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-secondary)'; e.currentTarget.style.borderColor = 'var(--border-color)'; }}
+                        >
+                            <span>🗑️</span>
+                        </button>
+                    )}
+                    <button
+                        onClick={() => showModal({ title: 'Co asistent umí?', message: <GuideContent />, type: 'info', confirmText: 'Rozumím', maxWidth: '700px' })}
+                        style={{ background: 'transparent', border: '1px solid var(--border-color)', borderRadius: '8px', cursor: 'pointer', fontSize: '1.2rem', padding: '0.5rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)', transition: 'all 0.2s', fontWeight: 500 }}
+                        title="Návod, co asistent umí"
+                        onMouseOver={e => { e.currentTarget.style.background = 'white'; e.currentTarget.style.color = 'var(--text-main)'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
+                        onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-secondary)'; e.currentTarget.style.borderColor = 'var(--border-color)'; }}
+                    >
+                        <span>📖</span>
+                    </button>
+                </div>
             </div>
 
             {/* Chat Area */}

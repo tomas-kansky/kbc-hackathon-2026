@@ -46,6 +46,8 @@ const Invoices = () => {
   const [aresLoading, setAresLoading] = useState(false);
   const [aresResult, setAresResult] = useState<AresResult | null>(null);
   const [aresError, setAresError] = useState<string | null>(null);
+  const [clientIco, setClientIco] = useState('');
+  const [clientAddress, setClientAddress] = useState('');
 
   // Fetch historical clients on mount
   useEffect(() => {
@@ -90,6 +92,8 @@ const Invoices = () => {
     setClientName(value);
     setAresResult(null);
     setAresError(null);
+    setClientIco('');
+    setClientAddress('');
 
     if (value.length >= 1) {
       const filtered = historicalClients.filter(c =>
@@ -134,6 +138,9 @@ const Invoices = () => {
           name: data.obchodniJmeno,
           address: data.sidlo?.textovaAdresa,
         });
+        setClientName(data.obchodniJmeno);
+        setClientIco(data.ico || '');
+        setClientAddress(data.sidlo?.textovaAdresa || '');
       } else {
         // vyhledání podle názvu
         url = `https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/vyhledat`;
@@ -151,6 +158,9 @@ const Invoices = () => {
           name: first.obchodniJmeno,
           address: first.sidlo?.textovaAdresa,
         });
+        setClientName(first.obchodniJmeno);
+        setClientIco(first.ico || '');
+        setClientAddress(first.sidlo?.textovaAdresa || '');
       }
     } catch (err: any) {
       setAresError(err.message || 'Nepodařilo se ověřit v ARES');
@@ -185,6 +195,8 @@ const Invoices = () => {
     try {
       const payload = {
         client_name: clientName,
+        client_ico: clientIco,
+        client_address: clientAddress,
         items,
         due_date: dueDate,
       };
@@ -336,8 +348,8 @@ const Invoices = () => {
             </thead>
             <tbody>
               {items.map((item, idx) => (
-                <tr key={idx} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                  <td style={{ padding: '0.5rem' }}>
+                <tr key={idx} style={{ background: idx % 2 === 0 ? '#f8fafc' : 'white' }}>
+                  <td style={{ padding: '0.5rem', border: '1px solid var(--border-color)' }}>
                     <input
                       type="text"
                       value={item.description}
@@ -345,7 +357,7 @@ const Invoices = () => {
                       style={{ width: '100%', border: 'none', background: 'transparent' }}
                     />
                   </td>
-                  <td style={{ padding: '0.5rem' }}>
+                  <td style={{ padding: '0.5rem', border: '1px solid var(--border-color)' }}>
                     <input
                       type="number"
                       value={item.quantity}
@@ -353,7 +365,7 @@ const Invoices = () => {
                       style={{ width: '100%', textAlign: 'right', border: 'none', background: 'transparent' }}
                     />
                   </td>
-                  <td style={{ padding: '0.5rem' }}>
+                  <td style={{ padding: '0.5rem', border: '1px solid var(--border-color)' }}>
                     <input
                       type="number"
                       value={item.unit_price}
@@ -361,11 +373,11 @@ const Invoices = () => {
                       style={{ width: '100%', textAlign: 'right', border: 'none', background: 'transparent' }}
                     />
                   </td>
-                  <td style={{ textAlign: 'right', padding: '0.5rem' }}>
+                  <td style={{ textAlign: 'right', padding: '0.5rem', border: '1px solid var(--border-color)', fontWeight: 600 }}>
                     {(item.quantity * item.unit_price).toLocaleString()} Kč
                   </td>
-                  <td style={{ textAlign: 'right' }}>
-                    <button type="button" onClick={() => handleRemoveItem(idx)} style={{ background: 'none', color: '#ef4444', border: 'none', padding: 0 }}>×</button>
+                  <td style={{ textAlign: 'center', border: '1px solid var(--border-color)' }}>
+                    <button type="button" onClick={() => handleRemoveItem(idx)} style={{ background: 'none', color: '#ef4444', border: 'none', padding: 0, fontSize: '1.1rem', lineHeight: 1 }}>×</button>
                   </td>
                 </tr>
               ))}

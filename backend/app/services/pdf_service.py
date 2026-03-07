@@ -6,7 +6,30 @@ from datetime import datetime
 from pathlib import Path
 from app.db.database import get_company_context
 
-def generate_invoice_pdf(client_name: str, items: list, filename: str) -> str:
+def generate_cz_iban(bank_account_str: str) -> str:
+    """Konvertuje CZ cislo uctu typu 123456-1234567890/0100 na IBAN"""
+    if not bank_account_str or '/' not in bank_account_str:
+        return ""
+    try:
+        account_part, bank_code = bank_account_str.split('/', 1)
+        prefix = "000000"
+        if '-' in account_part:
+            prefix, account_part = account_part.split('-', 1)
+        
+        prefix = prefix.zfill(6)
+        account_part = account_part.zfill(10)
+        bank_code = bank_code.zfill(4)
+        
+        bban = bank_code + prefix + account_part
+        numeric_bban = bban + "123500"  # C=12, Z=35 -> 1235 + 00
+        
+        remainder = int(numeric_bban) % 97
+        check_digits = 98 - remainder
+        return f"CZ{check_digits:02d}{bban}"
+    except Exception:
+        return ""
+
+def generate_invoice_pdf(client_name: str, items: list, filename: str, due_date: str = None, client_ico: str = '', client_address: str = '') -> str:
     # Získání profilu uživatele-vystavovatele
     seller = get_company_context("default") or {}
     
@@ -37,9 +60,9 @@ def generate_invoice_pdf(client_name: str, items: list, filename: str) -> str:
         },
         "customer": {
             "name": client_name,
-            "address": "Adresa neznámá",
+            "address": client_address or "Adresa neuvedena",
             "city": "",
-            "ico": "Není známo",
+            "ico": client_ico or "Není známo",
             "dic": ""
         },
         "payment": {
@@ -51,7 +74,7 @@ def generate_invoice_pdf(client_name: str, items: list, filename: str) -> str:
         "invoice": {
             "number": f"2024{int(time.time()) % 10000:04d}",
             "issue_date": datetime.now().strftime('%d.%m.%Y'),
-            "due_date": datetime.now().strftime('%d.%m.%Y'), 
+            "due_date": datetime.strptime(due_date, '%Y-%m-%d').strftime('%d.%m.%Y') if due_date else datetime.now().strftime('%d.%m.%Y'),
             "note": "Děkujeme za spolupráci."
         },
         "items": items_formatted,
@@ -60,6 +83,35 @@ def generate_invoice_pdf(client_name: str, items: list, filename: str) -> str:
         "vat_rate": vat_rate,
         "total": total
     }
+    import qrcode
+    from io import BytesIO
+    import base64
+
+    # Generovani SPAYD stringu pro CZ QR platbu
+    # Format: SPD*1.0*ACC:{IBAN}*AM:{AMOUNT}*CC:CZK*MSG:{MSG}
+    # Pokud je IBAN k dispozici, jinak nemuzeme platny QR vygenerovat
+    iban = seller.get('iban', '').strip().replace(' ', '')
+    if not iban:
+        bank_acc = seller.get('bank_account', '').strip().replace(' ', '')
+        iban = generate_cz_iban(bank_acc)
+        
+    spayd_string = ""
+    qr_base64 = ""
+    if iban:
+        amount_str = f"{total:.2f}"
+        vs = invoice_data["invoice"]["number"]
+        spayd_string = f"SPD*1.0*ACC:{iban}*AM:{amount_str}*CC:CZK*X-VS:{vs}*MSG:Faktura {vs}"
+        
+        qr = qrcode.QRCode(version=1, box_size=5, border=2)
+        qr.add_data(spayd_string)
+        qr.make(fit=True)
+        img = qr.make_image(fill_color="black", back_color="white")
+        
+        buffered = BytesIO()
+        img.save(buffered, format="PNG")
+        qr_base64 = base64.b64encode(buffered.getvalue()).decode('utf-8')
+
+    invoice_data["qr_base64"] = qr_base64
 
     # Načtení šablony
     template_dir = Path(__file__).resolve().parents[1] / "templates"
