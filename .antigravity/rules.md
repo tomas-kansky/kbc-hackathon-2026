@@ -8,7 +8,7 @@
 ## 🛠️ 2. Tech Stack (Zákon)
 - **Backend:** Python 3.11+, FastAPI (striktně asynchronní `async def`), Pydantic v2.
 - **Frontend:** React 18+, Vite, TypeScript (TSX), Tailwind CSS, Shadcn/ui (nebo Lucide ikony).
-- **Databáze:** MongoDB (přes `motor` pro async Python nebo standardní `pymongo`).
+- **Databáze:** MongoDB (standardní `pymongo`).
 - **Infrastruktura:** Docker & Docker Compose.
 
 ## 🐍 3. Backend Pravidla (Python / FastAPI)
