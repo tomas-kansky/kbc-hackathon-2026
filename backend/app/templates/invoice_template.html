@@ -264,20 +264,10 @@
 
 
             <div class="qr">
-
-                {% set spd =
-                "SPD*1.0*ACC:" ~ payment.iban
-                ~ "*AM:" ~ total
-                ~ "*CC:CZK"
-                ~ "*X-VS:" ~ invoice.number
-                ~ "*MSG:" ~ invoice.note
-                %}
-
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data={{ spd|urlencode }}"
-                    alt="QR Platba" />
-
+                {% if qr_base64 %}
+                <img src="data:image/png;base64,{{ qr_base64 }}" alt="QR Platba" />
                 <div>QR platba</div>
-
+                {% endif %}
             </div>
 
         </div>

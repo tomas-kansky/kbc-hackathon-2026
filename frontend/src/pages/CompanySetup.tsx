@@ -56,9 +56,9 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
       const res = await api.get(`/company/ares/${ico}`);
       setAresData(res.data);
       if (res.data.activities) {
-        const aresActs = res.data.activities.map((a: any) => ({ ...a, isAres: true }));
-        setActivities(aresActs);
-        setSelectedActivities(aresActs.map((a: any) => a.description));
+        setActivities(res.data.activities.map((a: any) => ({ ...a, isAres: true })));
+        // Defaultně zaškrtneme všechny získané aktivity
+        setSelectedActivities(res.data.activities.map((a: any) => a.description));
       }
       setCustomActivities([]);
     } catch (err: any) {
@@ -68,21 +68,22 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
     }
   };
 
-  const handleAddCustomActivity = (code?: string, suggestion?: any) => {
-    const desc = suggestion ? suggestion.description : mainServices.trim();
-    if (!desc) return;
+  const handleAddCustomActivity = (e?: React.FormEvent, suggestion?: any) => {
+    if (e) e.preventDefault();
+    const service = suggestion ? suggestion.description : mainServices.trim();
+    if (!service) return;
 
-    if (suggestion) {
-      // Pokud je to z NACE číselníku, přidáme to jako NACE aktivitu
-      if (!activities.find(a => a.code === suggestion.code)) {
-        setActivities(prev => [...prev, { ...suggestion, isAres: false }]);
-        setSelectedActivities(prev => [...prev, suggestion.description]);
-      }
-    } else {
-      // Jinak jako obyčejný string
-      if (!customActivities.includes(desc) && !selectedActivities.includes(desc)) {
-        setCustomActivities(prev => [...prev, desc]);
-        setSelectedActivities(prev => [...prev, desc]);
+    if (!customActivities.includes(service) && !activities.some(a => a.description === service)) {
+      if (suggestion) {
+        setActivities(prev => {
+          const alreadyHas = prev.some(a => a.code === suggestion.code);
+          if (alreadyHas) return prev;
+          return [...prev, { ...suggestion, isAres: false }];
+        });
+        setSelectedActivities(prev => [...prev, service]);
+      } else {
+        setCustomActivities(prev => [...prev, service]);
+        setSelectedActivities(prev => [...prev, service]);
       }
     }
     setMainServices('');
@@ -103,10 +104,9 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
   };
 
   const handleSaveInit = async () => {
-    const hasSelected = selectedActivities.length > 0;
-
-    if (!hasSelected) {
-      showModal({ title: 'Chybí údaje', message: 'Vyberte alespoň jednu oblast podnikání nebo doplňte vlastní.', type: 'error' });
+    // Validace: musí mít vybranou aspoň jednu činnost
+    if (selectedActivities.length === 0) {
+      showModal({ title: 'Chybí údaje', message: 'Vyberte alespoň jednu oblast podnikání ze seznamu, nebo přidejte vlastní.', type: 'error' });
       return;
     }
 
@@ -172,6 +172,9 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
                 <li><strong>Co budete potřebovat:</strong> Platný průkaz totožnosti (OP). Pro volné živnosti nepotřebujete dokládat kvalifikaci.</li>
                 <li><strong>Přidělení IČO:</strong> Identifikační číslo vám bude přiděleno obvykle do několika pracovních dnů (často i dříve). <strong>Jakmile ho získáte, vraťte se sem k asistentovi!</strong></li>
               </ol>
+              <p style={{ marginTop: '0.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                🌐 <a href="https://www.rzp.cz/" target="_blank" rel="noreferrer" style={{ color: 'var(--primary-color)', textDecoration: 'none' }}>Přejít na Živnostenský rejstřík (RZP.cz)</a> nebo navštívit <a href="https://obcan.portal.gov.cz/" target="_blank" rel="noreferrer" style={{ color: 'var(--primary-color)', textDecoration: 'none' }}>Portál občana</a>.
+              </p>
             </div>
           </div>
         </div>
@@ -267,12 +270,19 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
                   type="text"
                   value={mainServices}
                   onChange={e => setMainServices(e.target.value)}
-                  onKeyDown={e => e.key === 'Enter' && handleAddCustomActivity()}
+                  onKeyDown={e => e.key === 'Enter' && handleAddCustomActivity(e)}
                   placeholder="Napište název služby (např. Programování webů)..."
                   style={{ flex: 1 }}
                 />
-                <button type="button" onClick={() => handleAddCustomActivity()} style={{ whiteSpace: 'nowrap' }}>Přidat</button>
+                <button type="button" onClick={(e) => handleAddCustomActivity(e)} style={{ whiteSpace: 'nowrap' }}>Přidat</button>
               </div>
+
+              {/* Feedback pro nenalezené činnosti */}
+              {!searching && mainServices.length >= 3 && suggestions.length === 0 && (
+                <div style={{ marginTop: '0.5rem', color: '#ef4444', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <span>⚠️</span> Tato činnost v CZ-NACE neexistuje nebo je příliš specifická. Zkuste jiný název.
+                </div>
+              )}
 
               {/* Našeptávač */}
               {(searching || suggestions.length > 0) && (

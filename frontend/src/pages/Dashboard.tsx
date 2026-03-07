@@ -38,12 +38,11 @@ export default function Dashboard() {
     const nextDeadline = deadlines.find(d => new Date(d.date) >= new Date());
 
     return (
-        <div className="dashboard-container">
-            <header className="page-header">
-                <h1>📊 Dashboard</h1>
-                <p>Přehled vašeho podnikání v reálném čase</p>
-            </header>
-
+        <div className="card">
+            <h1>📊 Dashboard</h1>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem' }}>
+                Přehled vašeho podnikání v reálném čase
+            </p>
             {nextDeadline && (
                 <div className="next-deadline-alert">
                     <div className="alert-icon">🔔</div>

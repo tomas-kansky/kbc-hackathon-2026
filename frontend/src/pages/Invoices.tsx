@@ -9,16 +9,58 @@ interface InvoiceItem {
   unit_price: number;
 }
 
+interface AresResult {
+  ico: string;
+  name: string;
+  address?: string;
+}
+
+const DUE_DATE_PRESETS = [
+  { label: '14 dní', days: 14 },
+  { label: '30 dní', days: 30 },
+  { label: '60 dní', days: 60 },
+  { label: '90 dní', days: 90 },
+];
+
+function addDays(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().split('T')[0];
+}
+
 const Invoices = () => {
   const location = useLocation();
   const [clientName, setClientName] = useState('');
   const [items, setItems] = useState<InvoiceItem[]>([]);
   const [dueDate, setDueDate] = useState('');
-  const [emailDraft, setEmailDraft] = useState('');
-  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const { showModal } = useModal();
   const [generatedPdf, setGeneratedPdf] = useState<string | null>(null);
+
+  // Autocomplete state
+  const [historicalClients, setHistoricalClients] = useState<string[]>([]);
+  const [filteredClients, setFilteredClients] = useState<string[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+
+  // ARES verification state
+  const [aresLoading, setAresLoading] = useState(false);
+  const [aresResult, setAresResult] = useState<AresResult | null>(null);
+  const [aresError, setAresError] = useState<string | null>(null);
+  const [clientIco, setClientIco] = useState('');
+  const [clientAddress, setClientAddress] = useState('');
+
+  // Fetch historical clients on mount
+  useEffect(() => {
+    const fetchClients = async () => {
+      try {
+        const res = await api.get('/invoices/clients');
+        setHistoricalClients(res.data || []);
+      } catch (err) {
+        console.error('Failed to fetch historical clients', err);
+      }
+    };
+    fetchClients();
+  }, []);
 
   // Load draft from navigation state OR localStorage if available
   useEffect(() => {
@@ -32,7 +74,7 @@ const Invoices = () => {
           draft = JSON.parse(storedDraft);
           localStorage.removeItem('invoice_draft');
         } catch (e) {
-          console.error("Invalid invoice draft", e);
+          console.error('Invalid invoice draft', e);
         }
       }
     }
@@ -41,9 +83,91 @@ const Invoices = () => {
       setClientName(draft.client_name || '');
       setItems(draft.items || []);
       setDueDate(draft.due_date || '');
-      setEmailDraft(draft.email_draft || '');
     }
   }, [location.state]);
+
+  // Handle client name change and filtering
+  const handleClientNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setClientName(value);
+    setAresResult(null);
+    setAresError(null);
+    setClientIco('');
+    setClientAddress('');
+
+    if (value.length >= 1) {
+      const filtered = historicalClients.filter(c =>
+        c.toLowerCase().includes(value.toLowerCase())
+      );
+      setFilteredClients(filtered);
+      setShowSuggestions(true);
+    } else {
+      setFilteredClients([]);
+      setShowSuggestions(false);
+    }
+  };
+
+  const selectClient = (name: string) => {
+    setClientName(name);
+    setShowSuggestions(false);
+  };
+
+  // ARES verification
+  const handleAresVerify = async () => {
+    const query = clientName.trim();
+    if (!query) return;
+
+    setAresLoading(true);
+    setAresResult(null);
+    setAresError(null);
+
+    try {
+      // ARES REST API – vyhledání podle IČO nebo názvu
+      // IČO = řetězec čísel (6-8 číslic), jinak hledáme podle názvu
+      const isIco = /^\d{6,8}$/.test(query);
+      let url: string;
+
+      if (isIco) {
+        // přímé vyhledání podle IČO
+        url = `https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/${encodeURIComponent(query)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Subjekt nenalezen');
+        const data = await res.json();
+        setAresResult({
+          ico: data.ico,
+          name: data.obchodniJmeno,
+          address: data.sidlo?.textovaAdresa,
+        });
+        setClientName(data.obchodniJmeno);
+        setClientIco(data.ico || '');
+        setClientAddress(data.sidlo?.textovaAdresa || '');
+      } else {
+        // vyhledání podle názvu
+        url = `https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/vyhledat`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ obchodniJmeno: query, pocet: 1 }),
+        });
+        if (!res.ok) throw new Error('Chyba při vyhledávání');
+        const data = await res.json();
+        const first = data.ekonomickeSubjekty?.[0];
+        if (!first) throw new Error('Subjekt nenalezen');
+        setAresResult({
+          ico: first.ico,
+          name: first.obchodniJmeno,
+          address: first.sidlo?.textovaAdresa,
+        });
+        setClientName(first.obchodniJmeno);
+        setClientIco(first.ico || '');
+        setClientAddress(first.sidlo?.textovaAdresa || '');
+      }
+    } catch (err: any) {
+      setAresError(err.message || 'Nepodařilo se ověřit v ARES');
+    } finally {
+      setAresLoading(false);
+    }
+  };
 
   const handleAddItem = () => {
     setItems([...items, { description: '', quantity: 1, unit_price: 0 }]);
@@ -61,14 +185,20 @@ const Invoices = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (items.length === 0) {
+      showModal({ title: 'Chybí položky', message: 'Pro vygenerování faktury musí být zadána alespoň 1 položka.', type: 'error' });
+      return;
+    }
+
     setSaving(true);
     try {
-      // Logic for saving and generating final PDF
       const payload = {
         client_name: clientName,
+        client_ico: clientIco,
+        client_address: clientAddress,
         items,
         due_date: dueDate,
-        email_draft: emailDraft
       };
       const res = await api.post('/invoices/save-final', payload);
       setGeneratedPdf(res.data.pdf_url);
@@ -90,19 +220,106 @@ const Invoices = () => {
       </p>
 
       <form onSubmit={handleSave} className="invoice-form">
-        <div className="form-group">
+        {/* ── Odběratel ── */}
+        <div className="form-group" style={{ position: 'relative' }}>
           <label>Odběratel</label>
-          <input
-            type="text"
-            value={clientName}
-            onChange={e => setClientName(e.target.value)}
-            placeholder="Jméno nebo název firmy"
-            required
-          />
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <input
+              type="text"
+              value={clientName}
+              onChange={handleClientNameChange}
+              onFocus={() => {
+                if (clientName.length >= 1 && filteredClients.length > 0) setShowSuggestions(true);
+              }}
+              onBlur={() => {
+                setTimeout(() => setShowSuggestions(false), 200);
+              }}
+              placeholder="Jméno, název firmy nebo IČ"
+              required
+              autoComplete="off"
+              style={{ flex: 1 }}
+            />
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={handleAresVerify}
+              disabled={aresLoading || !clientName.trim()}
+              style={{ whiteSpace: 'nowrap', padding: '0 1rem' }}
+            >
+              {aresLoading ? '⏳ Ověřuji…' : '🔍 Ověřit'}
+            </button>
+          </div>
+
+          {/* Autocomplete Suggestions */}
+          {showSuggestions && filteredClients.length > 0 && (
+            <div style={{
+              position: 'absolute', top: '100%', left: 0, right: 0,
+              background: 'white', border: '1px solid #e2e8f0', borderRadius: '4px',
+              boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)', zIndex: 50, marginTop: '2px',
+              maxHeight: '200px', overflowY: 'auto'
+            }}>
+              {filteredClients.map((client, idx) => (
+                <div
+                  key={idx}
+                  onClick={() => selectClient(client)}
+                  style={{ padding: '0.75rem', cursor: 'pointer', borderBottom: '1px solid #f1f5f9', fontSize: '0.95rem' }}
+                  onMouseEnter={e => (e.currentTarget.style.background = '#f8fafc')}
+                  onMouseLeave={e => (e.currentTarget.style.background = 'white')}
+                >
+                  {client}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* ARES result / error */}
+          {aresResult && (
+            <div style={{
+              marginTop: '0.5rem', padding: '0.75rem 1rem',
+              background: '#f0fdf4', border: '1px solid #86efac',
+              borderRadius: '6px', fontSize: '0.9rem', color: '#166534'
+            }}>
+              ✅ <strong>{aresResult.name}</strong> · IČO: {aresResult.ico}
+              {aresResult.address && <span style={{ color: '#4b7a5e' }}> · {aresResult.address}</span>}
+            </div>
+          )}
+          {aresError && (
+            <div style={{
+              marginTop: '0.5rem', padding: '0.75rem 1rem',
+              background: '#fef2f2', border: '1px solid #fca5a5',
+              borderRadius: '6px', fontSize: '0.9rem', color: '#991b1b'
+            }}>
+              ❌ {aresError}
+            </div>
+          )}
         </div>
 
+        {/* ── Datum splatnosti ── */}
         <div className="form-group">
           <label>Datum splatnosti</label>
+          {/* Přednastavené zkratky */}
+          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
+            {DUE_DATE_PRESETS.map(preset => (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => setDueDate(addDays(preset.days))}
+                style={{
+                  padding: '0.25rem 0.75rem',
+                  borderRadius: '999px',
+                  border: '1px solid var(--border-color)',
+                  background: dueDate === addDays(preset.days) ? 'var(--primary-color)' : 'transparent',
+                  color: dueDate === addDays(preset.days) ? 'white' : 'var(--text-secondary)',
+                  cursor: 'pointer',
+                  fontSize: '0.85rem',
+                  fontWeight: 500,
+                  transition: 'all 0.15s',
+                }}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
           <input
             type="date"
             value={dueDate}
@@ -111,8 +328,14 @@ const Invoices = () => {
           />
         </div>
 
+        {/* ── Položky faktury ── */}
         <div className="items-section" style={{ margin: '2rem 0' }}>
           <h3>Položky faktury</h3>
+          {items.length === 0 && (
+            <p style={{ color: '#ef4444', fontSize: '0.9rem', marginBottom: '0.5rem' }}>
+              ⚠️ Přidejte alespoň jednu položku pro vygenerování faktury.
+            </p>
+          )}
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border-color)' }}>
@@ -125,8 +348,8 @@ const Invoices = () => {
             </thead>
             <tbody>
               {items.map((item, idx) => (
-                <tr key={idx} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                  <td style={{ padding: '0.5rem' }}>
+                <tr key={idx} style={{ background: idx % 2 === 0 ? '#f8fafc' : 'white' }}>
+                  <td style={{ padding: '0.5rem', border: '1px solid var(--border-color)' }}>
                     <input
                       type="text"
                       value={item.description}
@@ -134,7 +357,7 @@ const Invoices = () => {
                       style={{ width: '100%', border: 'none', background: 'transparent' }}
                     />
                   </td>
-                  <td style={{ padding: '0.5rem' }}>
+                  <td style={{ padding: '0.5rem', border: '1px solid var(--border-color)' }}>
                     <input
                       type="number"
                       value={item.quantity}
@@ -142,7 +365,7 @@ const Invoices = () => {
                       style={{ width: '100%', textAlign: 'right', border: 'none', background: 'transparent' }}
                     />
                   </td>
-                  <td style={{ padding: '0.5rem' }}>
+                  <td style={{ padding: '0.5rem', border: '1px solid var(--border-color)' }}>
                     <input
                       type="number"
                       value={item.unit_price}
@@ -150,11 +373,11 @@ const Invoices = () => {
                       style={{ width: '100%', textAlign: 'right', border: 'none', background: 'transparent' }}
                     />
                   </td>
-                  <td style={{ textAlign: 'right', padding: '0.5rem' }}>
+                  <td style={{ textAlign: 'right', padding: '0.5rem', border: '1px solid var(--border-color)', fontWeight: 600 }}>
                     {(item.quantity * item.unit_price).toLocaleString()} Kč
                   </td>
-                  <td style={{ textAlign: 'right' }}>
-                    <button type="button" onClick={() => handleRemoveItem(idx)} style={{ background: 'none', color: '#ef4444', border: 'none', padding: 0 }}>×</button>
+                  <td style={{ textAlign: 'center', border: '1px solid var(--border-color)' }}>
+                    <button type="button" onClick={() => handleRemoveItem(idx)} style={{ background: 'none', color: '#ef4444', border: 'none', padding: 0, fontSize: '1.1rem', lineHeight: 1 }}>×</button>
                   </td>
                 </tr>
               ))}
@@ -167,16 +390,6 @@ const Invoices = () => {
 
         <div style={{ textAlign: 'right', marginBottom: '2rem', fontSize: '1.2rem', fontWeight: 'bold' }}>
           Celkem k úhradě: {totalAmount.toLocaleString()} Kč
-        </div>
-
-        <div className="form-group">
-          <label>Návrh e-mailu</label>
-          <textarea
-            rows={5}
-            value={emailDraft}
-            onChange={e => setEmailDraft(e.target.value)}
-            placeholder="Text e-mailu pro klienta..."
-          />
         </div>
 
         <button type="submit" className="btn-primary" disabled={saving} style={{ width: '100%', padding: '1rem' }}>
