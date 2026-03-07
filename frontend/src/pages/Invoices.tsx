@@ -13,6 +13,7 @@ interface AresResult {
   ico: string;
   name: string;
   address?: string;
+  dic?: string;
 }
 
 const DUE_DATE_PRESETS = [
@@ -133,6 +134,7 @@ const Invoices = () => {
           ico: data.ico,
           name: data.obchodniJmeno,
           address: data.sidlo?.textovaAdresa,
+          dic: data.dic || undefined,
         });
       } else {
         // vyhledání podle názvu
@@ -150,6 +152,7 @@ const Invoices = () => {
           ico: first.ico,
           name: first.obchodniJmeno,
           address: first.sidlo?.textovaAdresa,
+          dic: first.dic || undefined,
         });
       }
     } catch (err: any) {
@@ -182,9 +185,56 @@ const Invoices = () => {
     }
 
     setSaving(true);
+
+    // Pokud firma ještě nebyla ověřena přes ARES, ověříme ji automaticky
+    let verifiedClient = aresResult;
+    if (!verifiedClient && clientName.trim()) {
+      setAresError(null);
+      try {
+        const query = clientName.trim();
+        const isIco = /^\d{6,8}$/.test(query);
+        let fetched: AresResult;
+
+        if (isIco) {
+          const res = await fetch(
+            `https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/${encodeURIComponent(query)}`
+          );
+          if (!res.ok) throw new Error('Subjekt nenalezen v ARES');
+          const data = await res.json();
+          fetched = { ico: data.ico, name: data.obchodniJmeno, address: data.sidlo?.textovaAdresa, dic: data.dic || undefined };
+        } else {
+          const res = await fetch(
+            'https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/vyhledat',
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ obchodniJmeno: query, pocet: 1 }),
+            }
+          );
+          if (!res.ok) throw new Error('Chyba při vyhledávání v ARES');
+          const data = await res.json();
+          const first = data.ekonomickeSubjekty?.[0];
+          if (!first) throw new Error('Odběratel nenalezen v ARES. Zkontrolujte jméno nebo IČO.');
+          fetched = { ico: first.ico, name: first.obchodniJmeno, address: first.sidlo?.textovaAdresa, dic: first.dic || undefined };
+        }
+
+        setAresResult(fetched);
+        verifiedClient = fetched;
+      } catch (err: any) {
+        const msg = err.message || 'Nepodařilo se ověřit odběratele v ARES';
+        setAresError(msg);
+        showModal({ title: 'Ověření odběratele selhalo', message: msg, type: 'error' });
+        setSaving(false);
+        return;
+      }
+    }
+
     try {
       const payload = {
-        client_name: clientName,
+        client_name: verifiedClient?.name ?? clientName,
+        client_ico: verifiedClient?.ico ?? null,
+        client_address: verifiedClient?.address ?? null,
+        client_dic: verifiedClient?.dic ?? null,
         items,
         due_date: dueDate,
       };
@@ -342,7 +392,7 @@ const Invoices = () => {
                       type="text"
                       value={item.description}
                       onChange={e => handleItemChange(idx, 'description', e.target.value)}
-                      style={{ width: '100%', border: 'none', background: 'transparent' }}
+                      style={{ width: '100%', border: '1px solid #e2e8f0', borderRadius: '4px', background: '#f8fafc', padding: '0.25rem 0.5rem' }}
                     />
                   </td>
                   <td style={{ padding: '0.5rem' }}>
@@ -350,7 +400,7 @@ const Invoices = () => {
                       type="number"
                       value={item.quantity}
                       onChange={e => handleItemChange(idx, 'quantity', parseFloat(e.target.value))}
-                      style={{ width: '100%', textAlign: 'right', border: 'none', background: 'transparent' }}
+                      style={{ width: '100%', textAlign: 'right', border: '1px solid #e2e8f0', borderRadius: '4px', background: '#f8fafc', padding: '0.25rem 0.5rem' }}
                     />
                   </td>
                   <td style={{ padding: '0.5rem' }}>
@@ -358,7 +408,7 @@ const Invoices = () => {
                       type="number"
                       value={item.unit_price}
                       onChange={e => handleItemChange(idx, 'unit_price', parseFloat(e.target.value))}
-                      style={{ width: '100%', textAlign: 'right', border: 'none', background: 'transparent' }}
+                      style={{ width: '100%', textAlign: 'right', border: '1px solid #e2e8f0', borderRadius: '4px', background: '#f8fafc', padding: '0.25rem 0.5rem' }}
                     />
                   </td>
                   <td style={{ textAlign: 'right', padding: '0.5rem' }}>

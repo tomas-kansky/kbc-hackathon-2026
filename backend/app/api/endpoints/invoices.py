@@ -44,24 +44,37 @@ def generate_invoice(request: InvoiceRequest):
 def save_final_invoice(data: dict):
     try:
         client_name = data.get('client_name')
+        client_ico = data.get('client_ico')
+        client_address = data.get('client_address')
+        client_dic = data.get('client_dic')
         items = data.get('items', [])
         due_date = data.get('due_date')
-        
+
         filename = f"invoice_final_{int(time.time())}.pdf"
-        pdf_url = generate_invoice_pdf(client_name, items, filename)
-        
+        pdf_url = generate_invoice_pdf(
+            client_name,
+            items,
+            filename,
+            client_ico=client_ico,
+            client_address=client_address,
+            client_dic=client_dic,
+            due_date=due_date,
+        )
+
         save_invoice({
             "client_name": client_name,
+            "client_ico": client_ico,
             "total_amount": sum(item.get('quantity', 0) * item.get('unit_price', 0) for item in items),
             "due_date": due_date,
             "pdf_url": pdf_url,
             "status": "vydaná",
             "created_at": time.time()
         })
-        
+
         return {"pdf_url": pdf_url}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @router.get("/clients")
 def get_clients():
