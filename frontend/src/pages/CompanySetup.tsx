@@ -68,17 +68,8 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
         ico: aresData.ico,
         company_name: aresData.company_name,
         address: aresData.address,
-<<<<<<< HEAD
-<<<<<<< HEAD
-        bank_account: bankAccount,
-        vat_regime: aresData.dic ? 'Plátce DPH' : 'Neplátce',
-=======
-        vat_regime: aresData.is_vat_payer ? 'Plátce DPH' : 'Neplátce',
->>>>>>> origin/main
-=======
         bank_account: bankAccount,
         vat_regime: aresData.is_vat_payer ? 'Plátce DPH' : 'Neplátce',
->>>>>>> 4e3d94a7e1e720dee269586bd425507161fe3464
         main_services: finalServices,
         activities: activities,
         selected_activities: selectedActivities
