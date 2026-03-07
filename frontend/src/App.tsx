@@ -68,7 +68,7 @@ function App() {
                       Agenda
                     </li>
                     <li><NavLink to="/invoices" className={({ isActive }) => isActive ? "active" : ""}>Faktury</NavLink></li>
-                    <li><NavLink to="/taxes/calendar" className={({ isActive }) => isActive ? "active" : ""}>Daňový kalendář</NavLink></li>
+                    <li><NavLink to="/taxes/calendar" className={({ isActive }) => isActive ? "active" : ""}>Kalendář</NavLink></li>
                     <li><NavLink to="/taxes/checker" className={({ isActive }) => isActive ? "active" : ""}>Uznatelnost nákladů</NavLink></li>
                   </>
                 )}

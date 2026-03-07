@@ -15,7 +15,30 @@ const TaxCalendar = () => {
         const fetchDeadlines = async () => {
             try {
                 const res = await api.get('/taxes/deadlines');
-                setDeadlines(res.data);
+                const apiDeadlines = res.data || [];
+
+                // Přidání statických událostí pro prezentaci
+                const staticEvents: Deadline[] = [
+                    {
+                        title: 'Kontrolní hlášení',
+                        date: '2026-03-25',
+                        description: 'Pravidelné kontrolní hlášení k DPH',
+                        type: 'tax'
+                    },
+                    {
+                        title: 'Přiznání k DPH',
+                        date: '2026-03-25',
+                        description: 'Měsíční přiznání k dani z přidané hodnoty',
+                        type: 'tax'
+                    }
+                ];
+
+                // Sjednotíme a seřadíme podle data
+                const allDeadlines = [...staticEvents, ...apiDeadlines].sort(
+                    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
+                );
+
+                setDeadlines(allDeadlines);
             } catch (err) {
                 console.error("Failed to fetch deadlines", err);
             }
@@ -29,7 +52,7 @@ const TaxCalendar = () => {
 
     return (
         <div className="card">
-            <h1>📅 Daňový kalendář</h1>
+            <h1>📅 Kalendář</h1>
             <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem' }}>
                 Hlídač termínů pro vaše podnikání
             </p>
