@@ -69,7 +69,7 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
         company_name: aresData.company_name,
         address: aresData.address,
         bank_account: bankAccount,
-        vat_regime: aresData.dic ? 'Plátce DPH' : 'Neplátce',
+        vat_regime: aresData.is_vat_payer ? 'Plátce DPH' : 'Neplátce',
         main_services: finalServices,
         activities: activities,
         selected_activities: selectedActivities
@@ -137,7 +137,7 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
             <strong style={{ color: 'var(--text-secondary)' }}>IČO:</strong> <span>{aresData.ico}</span>
             <strong style={{ color: 'var(--text-secondary)' }}>Firma/Jméno:</strong> <span>{aresData.company_name}</span>
             <strong style={{ color: 'var(--text-secondary)' }}>Sídlo:</strong> <span>{aresData.address}</span>
-            <strong style={{ color: 'var(--text-secondary)' }}>Režim DPH:</strong> <span>{aresData.dic ? `Plátce DPH (DIČ: ${aresData.dic})` : 'Neplátce nebo nezjištěno'}</span>
+            <strong style={{ color: 'var(--text-secondary)' }}>Režim DPH:</strong> <span>{aresData.is_vat_payer ? `Plátce DPH (DIČ: ${aresData.dic})` : 'Neplátce'}</span>
           </div>
 
           <div className="form-group" style={{ marginBottom: '2rem', padding: '1rem', background: '#fff', borderRadius: '8px', border: '1px solid #3b82f6' }}>
