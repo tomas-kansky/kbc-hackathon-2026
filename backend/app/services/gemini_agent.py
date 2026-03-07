@@ -14,7 +14,15 @@ def get_gemini_client():
 def generate_master_prompt_response(company_data: dict) -> dict:
     client = get_gemini_client()
     sys_instruct = "Jsi asistent pro české podnikatele. Tvojí rolí je pomáhat jim s byznysem, administrativou a daněmi s ohledem na české právo a zvyklosti."
-    prompt = f"Firma poskytla tyto údaje:\nIČO: {company_data.get('ico')}\nRežim DPH: {company_data.get('vat_regime')}\nHlavní služby: {', '.join(company_data.get('main_services', []))}\n\nVygeneruj master prompt (instrukce), které si asistent uloží pro budoucí komunikaci. Také zkontroluj, zda by firma neměla být plátce DPH atd. (základní audit) a vrať to jako shrnutí ve strukturovaném JSON s klíči: 'master_prompt' (text) a 'audit_notes' (text)."
+    
+    # Enhanced prompt incorporating ARES data
+    prompt = f"Firma poskytla tyto údaje:\n"
+    prompt += f"Název/Jméno: {company_data.get('company_name', 'Neuvedeno')}\n"
+    prompt += f"Sídlo: {company_data.get('address', 'Neuvedeno')}\n"
+    prompt += f"IČO: {company_data.get('ico')}\n"
+    prompt += f"Režim DPH: {company_data.get('vat_regime')}\n"
+    prompt += f"Hlavní služby: {', '.join(company_data.get('main_services', []))}\n\n"
+    prompt += "Vygeneruj master prompt (instrukce), které si asistent uloží pro budoucí komunikaci. Také zkontroluj volenou kombinaci formy a režimu DPH, atd. (základní audit) a vrať to jako shrnutí ve strukturovaném JSON s klíči: 'master_prompt' (text) a 'audit_notes' (text)."
     
     response = client.models.generate_content(
         model='gemini-2.5-flash',
