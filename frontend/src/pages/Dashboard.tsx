@@ -107,7 +107,7 @@ export default function Dashboard() {
                                             </span>
                                         </td>
                                         <td>
-                                            <a href={inv.pdf_url} target="_blank" rel="noopener noreferrer" className="btn-small">PDF</a>
+                                            <a href={`http://localhost:8001${inv.pdf_url}`} target="_blank" rel="noopener noreferrer" className="btn-small">PDF</a>
                                         </td>
                                     </tr>
                                 ))
