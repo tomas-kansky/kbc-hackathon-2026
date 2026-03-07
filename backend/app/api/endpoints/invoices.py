@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException
 from app.schemas.invoice import InvoiceRequest, InvoiceResponse
 from app.services.gemini_agent import generate_invoice_data
 from app.services.pdf_service import generate_invoice_pdf
-from app.api.endpoints.company import COMPANY_CONTEXT
+from app.db.database import get_company_context
 import time
 
 router = APIRouter()
@@ -10,7 +10,7 @@ router = APIRouter()
 @router.post("/generate", response_model=InvoiceResponse)
 def generate_invoice(request: InvoiceRequest):
     try:
-        context = COMPANY_CONTEXT.get('current', {})
+        context = get_company_context("default") or {}
         context_str = context.get('master_prompt', 'Žádný kontext.')
         
         # 1. Parse text -> JSON
