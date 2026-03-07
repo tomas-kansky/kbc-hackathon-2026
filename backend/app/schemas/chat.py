@@ -10,6 +10,7 @@ class MessageRole(BaseModel):
 class ChatRequest(BaseModel):
     message: str
     history: List[MessageRole] = []
+    model: Optional[str] = None
 
 class ActionPayload(BaseModel):
     type: str # e.g. "PDF_LINK", "TAX_ADVICE", "NONE"
