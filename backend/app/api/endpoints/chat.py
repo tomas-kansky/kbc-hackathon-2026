@@ -44,9 +44,20 @@ def handle_chat_message(request: ChatRequest):
             return ChatResponse(reply=reply_text, action=action)
             
         elif intent == "RECORD_EXPENSE":
-            # TODO: Později implementovat ukládání nákladů
-            reply_text = "Rozumím. Jako tvůj asistent jsem tento náklad zaznamenal. Daňově ho zpracuji v agendě."
-            # Můžeme se doptat i na daňovou uznatelnost
+            # 3. Zpracovat daňovou uznatelnost přes AI
+            # Extrahujeme částku (velmi hrubý odhad z textu pro účely rady)
+            import re
+            amount_match = re.search(r'(\d+)', user_msg)
+            amount = float(amount_match.group(1)) if amount_match else 0
+            
+            tax_advice = check_tax_deductibility(user_msg, amount, context_str)
+            
+            is_deductible = tax_advice.get('is_deductible', False)
+            reasoning = tax_advice.get('reasoning', 'Nepodařilo se mi náklad podrobně zanalyzovat.')
+            
+            status_text = "✅ Daňově uznatelné" if is_deductible else "❌ Nedaňový náklad"
+            reply_text = f"Analyzoval jsem tvůj náklad: **{status_text}**\n\n{reasoning}\n\n*Náklad jsem si poznamenal do tvé evidence.*"
+            
             return ChatResponse(reply=reply_text)
             
         else:

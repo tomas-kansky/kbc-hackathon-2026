@@ -5,6 +5,7 @@ client = MongoClient(settings.MONGODB_URL)
 db = client['business_assistant']
 company_collection = db['companies']
 invoice_collection = db['invoices']
+tax_deadlines_collection = db['tax_deadlines']
 
 def save_company_context(user_id: str, data: dict):
     company_collection.update_one(
@@ -14,7 +15,10 @@ def save_company_context(user_id: str, data: dict):
     )
 
 def get_company_context(user_id: str):
-    return company_collection.find_one({"user_id": user_id})
+    res = company_collection.find_one({"user_id": user_id})
+    if res:
+        res["_id"] = str(res["_id"])
+    return res
 
 def delete_company_context(user_id: str):
     company_collection.delete_one({"user_id": user_id})
@@ -23,4 +27,20 @@ def save_invoice(data: dict):
     invoice_collection.insert_one(data)
 
 def get_invoices():
-    return list(invoice_collection.find().sort("created_at", -1))
+    docs = list(invoice_collection.find().sort("created_at", -1))
+    for doc in docs:
+        doc["_id"] = str(doc["_id"])
+    return docs
+
+def save_tax_deadlines(user_id: str, deadlines: list):
+    tax_deadlines_collection.delete_many({"user_id": user_id})
+    if deadlines:
+        for d in deadlines:
+            d["user_id"] = user_id
+        tax_deadlines_collection.insert_many(deadlines)
+
+def get_tax_deadlines(user_id: str):
+    docs = list(tax_deadlines_collection.find({"user_id": user_id}).sort("date", 1))
+    for doc in docs:
+        doc["_id"] = str(doc["_id"])
+    return docs

@@ -11,6 +11,7 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
   const [ico, setIco] = useState('');
   const [fetchingAres, setFetchingAres] = useState(false);
   const [aresData, setAresData] = useState<any>(null);
+  const [bankAccount, setBankAccount] = useState('');
 
   // NACE aktivity a vlastní služby
   const [activities, setActivities] = useState<any[]>([]);
@@ -67,6 +68,7 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
         ico: aresData.ico,
         company_name: aresData.company_name,
         address: aresData.address,
+        bank_account: bankAccount,
         vat_regime: aresData.dic ? 'Plátce DPH' : 'Neplátce',
         main_services: finalServices,
         activities: activities,
@@ -136,6 +138,18 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
             <strong style={{ color: 'var(--text-secondary)' }}>Firma/Jméno:</strong> <span>{aresData.company_name}</span>
             <strong style={{ color: 'var(--text-secondary)' }}>Sídlo:</strong> <span>{aresData.address}</span>
             <strong style={{ color: 'var(--text-secondary)' }}>Režim DPH:</strong> <span>{aresData.dic ? `Plátce DPH (DIČ: ${aresData.dic})` : 'Neplátce nebo nezjištěno'}</span>
+          </div>
+
+          <div className="form-group" style={{ marginBottom: '2rem', padding: '1rem', background: '#fff', borderRadius: '8px', border: '1px solid #3b82f6' }}>
+            <label style={{ fontWeight: 600, color: '#1e40af' }}>🏦 Bankovní účet (pro faktury)</label>
+            <input
+              type="text"
+              value={bankAccount}
+              onChange={e => setBankAccount(e.target.value)}
+              placeholder="Např. 123456789/0100"
+              style={{ marginTop: '0.5rem' }}
+            />
+            <p style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.25rem' }}>Toto číslo se bude automaticky vkládat na vaše generované faktury.</p>
           </div>
 
           <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '1.5rem' }}>

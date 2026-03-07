@@ -21,6 +21,7 @@ def generate_master_prompt_response(company_data: dict) -> dict:
     prompt += f"Název/Jméno: {company_data.get('company_name', 'Neuvedeno')}\n"
     prompt += f"Sídlo: {company_data.get('address', 'Neuvedeno')}\n"
     prompt += f"IČO: {company_data.get('ico')}\n"
+    prompt += f"Bankovní účet: {company_data.get('bank_account', 'Neuvedeno')}\n"
     prompt += f"Režim DPH: {company_data.get('vat_regime')}\n"
     prompt += f"Hlavní služby: {', '.join(company_data.get('main_services', []))}\n\n"
     prompt += "Vygeneruj master prompt (instrukce), které si asistent uloží pro budoucí komunikaci. Také zkontroluj volenou kombinaci formy a režimu DPH, atd. (základní audit) a vrať to jako shrnutí ve strukturovaném JSON s klíči: 'master_prompt' (text) a 'audit_notes' (text)."
@@ -55,9 +56,18 @@ def generate_invoice_data(text_input: str, company_data: str) -> dict:
 
 def check_tax_deductibility(description: str, amount: float, company_data: str) -> dict:
     client = get_gemini_client()
-    sys_instruct = f"Jsi daňový expert pro české OSVČ a s.r.o. Kontext obsluhované firmy: {company_data}\nPoskytni radu o daňové uznatelnosti nákladu (podle zákona o daních z příjmů)."
+    sys_instruct = f"Jsi špičkový daňový poradce pro České podnikatele (OSVČ i firmy). Kontext tvého klienta: {company_data}\nTvým úkolem je posoudit daňovou uznatelnost nákladu podle Zákona o daních z příjmů a Zákona o DPH."
     
-    prompt = f"Zhodnoť daňovou uznatelnost tohoto nákladu: '{description}' v hodnotě {amount} Kč.\nVrať JSON objekt s klíči:\n- 'is_deductible' (boolean)\n- 'reasoning' (krátké vysvětlení proč ano/ne, případně na co si dát pozor)."
+    prompt = f"""Zhodnoť velmi podrobně daňovou uznatelnost tohoto nákladu: '{description}' v hodnotě {amount} Kč.
+    Zaměř se na:
+    1. Daň z příjmů (uznatelnost podle § 24 odst. 1).
+    2. Nárok na odpočet DPH (pokud je plátce).
+    3. Specifická rizika nebo nutnost prokázání souvislosti s podnikáním.
+    
+    Vrať JSON objekt s klíči:
+    - 'is_deductible' (boolean)
+    - 'reasoning' (profesionální vysvětlení v češtině, max 3-4 věty)
+    """
     
     response = client.models.generate_content(
         model=MODEL_NAME,
