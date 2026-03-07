@@ -6,7 +6,7 @@ import json
 import os
 
 T = TypeVar('T', bound=BaseModel)
-MODEL_NAME = 'gemini-flash-latest'
+MODEL_NAME = 'gemini-2.5-flash'
 
 def get_system_prompt() -> str:
     path = os.path.join(os.path.dirname(__file__), '..', 'settings', 'ai_system_prompt.md')
@@ -34,7 +34,7 @@ def generate_master_prompt_response(company_data: dict) -> dict:
     prompt += f"Hlavní služby: {', '.join(company_data.get('main_services', []))}\n\n"
     try:
         response = client.models.generate_content(
-            model=MODEL_NAME,
+            model=model or MODEL_NAME,
             contents=prompt,
             config=genai.types.GenerateContentConfig(
                 system_instruction=f"Jsi asistent pro české podnikatele. {sys_instruct}",
@@ -56,14 +56,14 @@ def generate_master_prompt_response(company_data: dict) -> dict:
             "audit_notes": "Služba pro audit je dočasně nedostupná, ale vaše nastavení bylo uloženo."
         }
 
-def generate_invoice_data(text_input: str, company_data: str) -> dict:
+def generate_invoice_data(text_input: str, company_data: str, model: str = None) -> dict:
     client = get_gemini_client()
     sys_instruct = f"Jsi finanční asistent. Kontext tvé oblsluhované firmy: {company_data}\nTvým úkolem je extrahovat data z textu a vytvořit z nich fakturu."
     
     prompt = f"Vytvoř fakturační údaje z tohoto textu: '{text_input}'.\nVrať JSON objekt s klíči:\n- 'client_name' (jméno/firma klienta)\n- 'items' (pole objektů s 'description', 'quantity', 'unit_price')\n- 'total_amount' (celková částka jako číslo)\n- 'due_date' (datum splatnosti ve formátu RRRR-MM-DD, pokud není uvedeno, odhadni 14 dní od teď)\n- 'email_draft' (návrh e-mailu pro klienta s poděkováním a zasláním faktury v češtině)."
     
     response = client.models.generate_content(
-        model=MODEL_NAME,
+        model=model or MODEL_NAME,
         contents=prompt,
         config=genai.types.GenerateContentConfig(
             system_instruction=get_system_prompt() + f"\nNavíc: {sys_instruct}",
@@ -73,7 +73,7 @@ def generate_invoice_data(text_input: str, company_data: str) -> dict:
     )
     return json.loads(response.text)
 
-def check_tax_deductibility(description: str, amount: float, company_data: str) -> dict:
+def check_tax_deductibility(description: str, amount: float, company_data: str, model: str = None) -> dict:
     client = get_gemini_client()
     sys_instruct = f"Jsi špičkový daňový poradce pro České podnikatele (OSVČ i firmy). Kontext tvého klienta: {company_data}\nTvým úkolem je posoudit daňovou uznatelnost nákladu podle Zákona o daních z příjmů a Zákona o DPH."
     
@@ -89,7 +89,7 @@ def check_tax_deductibility(description: str, amount: float, company_data: str) 
     """
     
     response = client.models.generate_content(
-        model=MODEL_NAME,
+        model=model or MODEL_NAME,
         contents=prompt,
         config=genai.types.GenerateContentConfig(
             system_instruction=get_system_prompt() + f"\nNavíc: {sys_instruct}",
@@ -99,7 +99,7 @@ def check_tax_deductibility(description: str, amount: float, company_data: str) 
     )
     return json.loads(response.text)
 
-def detect_chat_intent(user_msg: str) -> str:
+def detect_chat_intent(user_msg: str, model: str = None) -> str:
     client = get_gemini_client()
     sys_instruct = """Jsi chytrý orchestrátor. Přečti si zprávu uživatele a urči jeho ZÁMĚR.
     Máš k dispozici tyto záměry (intenty):
@@ -113,7 +113,7 @@ def detect_chat_intent(user_msg: str) -> str:
     prompt = f"Analyzuj tuto zprávu: '{user_msg}'"
     
     response = client.models.generate_content(
-        model=MODEL_NAME,
+        model=model or MODEL_NAME,
         contents=prompt,
         config=genai.types.GenerateContentConfig(
             system_instruction=get_system_prompt() + f"\nNavíc: {sys_instruct}",
@@ -128,7 +128,7 @@ def detect_chat_intent(user_msg: str) -> str:
     except:
         return 'GENERAL'
 
-def generate_chat_response(messages: list, context_str: str) -> str:
+def generate_chat_response(messages: list, context_str: str, model: str = None) -> str:
     client = get_gemini_client()
     sys_instruct = f"Jsi inteligentní byznys asistent pro české OSVČ a firmy. Vystupuješ profesionálně, ale přátelsky. Kontext firmy: {context_str}"
     
@@ -140,7 +140,7 @@ def generate_chat_response(messages: list, context_str: str) -> str:
         chat_history.append({"role": role, "parts": [{"text": msg.content}]})
         
     response = client.models.generate_content(
-        model=MODEL_NAME,
+        model=model or MODEL_NAME,
         contents=chat_history,
         config=genai.types.GenerateContentConfig(
             system_instruction=get_system_prompt() + f"\nNavíc: {sys_instruct}",

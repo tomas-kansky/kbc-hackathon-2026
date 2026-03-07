@@ -38,10 +38,24 @@ const Invoices = () => {
     fetchClients();
   }, []);
 
-  // Load draft from navigation state if available
+  // Load draft from navigation state OR localStorage if available
   useEffect(() => {
+    let draft = null;
     if (location.state && location.state.draft) {
-      const { draft } = location.state;
+      draft = location.state.draft;
+    } else {
+      const storedDraft = localStorage.getItem('invoice_draft');
+      if (storedDraft) {
+        try {
+          draft = JSON.parse(storedDraft);
+          localStorage.removeItem('invoice_draft');
+        } catch (e) {
+          console.error("Invalid invoice draft", e);
+        }
+      }
+    }
+
+    if (draft) {
       setClientName(draft.client_name || '');
       setItems(draft.items || []);
       setDueDate(draft.due_date || '');

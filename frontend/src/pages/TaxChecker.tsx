@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import api from '../api';
 
 const TaxChecker = () => {
@@ -6,6 +6,27 @@ const TaxChecker = () => {
     const [amount, setAmount] = useState('');
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<any>(null);
+
+    useEffect(() => {
+        const storedMetadata = localStorage.getItem('tax_check_metadata');
+        if (storedMetadata) {
+            try {
+                const metadata = JSON.parse(storedMetadata);
+                setDesc(metadata.description || '');
+                setAmount(metadata.amount?.toString() || '');
+                // If we have reasoning/is_deductible, show result immediately
+                if (metadata.reasoning) {
+                    setResult({
+                        is_deductible: metadata.is_deductible,
+                        reasoning: metadata.reasoning
+                    });
+                }
+                localStorage.removeItem('tax_check_metadata');
+            } catch (e) {
+                console.error("Invalid tax check metadata", e);
+            }
+        }
+    }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();

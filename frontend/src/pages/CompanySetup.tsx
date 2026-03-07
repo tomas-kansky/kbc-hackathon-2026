@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api';
 import { useModal } from '../components/ModalContext';
@@ -15,9 +15,14 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
 
   // NACE aktivity a vlastní služby
   const [activities, setActivities] = useState<any[]>([]);
+  const [customActivities, setCustomActivities] = useState<string[]>([]);
   const [selectedActivities, setSelectedActivities] = useState<string[]>([]);
   const [mainServices, setMainServices] = useState('');
   const [customActivities, setCustomActivities] = useState<string[]>([]);
+  const [suggestions, setSuggestions] = useState<any[]>([]);
+  const [searching, setSearching] = useState(false);
+
+  // Našeptávač CZ-NACE
   const [suggestions, setSuggestions] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
 
@@ -25,6 +30,7 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
   const navigate = useNavigate();
   const { showModal } = useModal();
 
+<<<<<<< HEAD
   // Vyhledávání CZ-NACE při psaní
   React.useEffect(() => {
     const timer = setTimeout(async () => {
@@ -35,6 +41,18 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
           setSuggestions(res.data);
         } catch (e) {
           console.error("Search failed", e);
+=======
+  // Hledání v NACE při psaní
+  useEffect(() => {
+    const timer = setTimeout(async () => {
+      if (mainServices.trim().length >= 3) {
+        setSearching(true);
+        try {
+          const res = await api.get(`/company/nace/search?q=${encodeURIComponent(mainServices)}`);
+          setSuggestions(res.data);
+        } catch (err) {
+          console.error("Chyba vyhledávání NACE", err);
+>>>>>>> origin/main
         } finally {
           setSearching(false);
         }
@@ -42,6 +60,10 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
         setSuggestions([]);
       }
     }, 400);
+<<<<<<< HEAD
+=======
+
+>>>>>>> origin/main
     return () => clearTimeout(timer);
   }, [mainServices]);
 
@@ -53,10 +75,17 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
       const res = await api.get(`/company/ares/${ico}`);
       setAresData(res.data);
       if (res.data.activities) {
+<<<<<<< HEAD
         setActivities(res.data.activities.map((a: any) => ({ ...a, isAres: true })));
         // Defaultně zaškrtneme všechny získané aktivity
         setSelectedActivities(res.data.activities.map((a: any) => a.description));
+=======
+        const aresActs = res.data.activities.map((a: any) => ({ ...a, isAres: true }));
+        setActivities(aresActs);
+        setSelectedActivities(aresActs.map((a: any) => a.description));
+>>>>>>> origin/main
       }
+      setCustomActivities([]);
     } catch (err: any) {
       showModal({ title: 'Chyba ARES', message: err.response?.data?.detail || 'Chyba při načítání dat z ARES. Zkontrolujte IČO.', type: 'error' });
     } finally {
@@ -64,6 +93,7 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
     }
   };
 
+<<<<<<< HEAD
   const handleAddCustomActivity = (e?: React.FormEvent, suggestion?: any) => {
     if (e) e.preventDefault();
     const service = suggestion ? suggestion.description : mainServices.trim();
@@ -80,6 +110,23 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
       } else {
         setCustomActivities(prev => [...prev, service]);
         setSelectedActivities(prev => [...prev, service]);
+=======
+  const handleAddCustomActivity = (code?: string, suggestion?: any) => {
+    const desc = suggestion ? suggestion.description : mainServices.trim();
+    if (!desc) return;
+
+    if (suggestion) {
+      // Pokud je to z NACE číselníku, přidáme to jako NACE aktivitu
+      if (!activities.find(a => a.code === suggestion.code)) {
+        setActivities(prev => [...prev, { ...suggestion, isAres: false }]);
+        setSelectedActivities(prev => [...prev, suggestion.description]);
+      }
+    } else {
+      // Jinak jako obyčejný string
+      if (!customActivities.includes(desc) && !selectedActivities.includes(desc)) {
+        setCustomActivities(prev => [...prev, desc]);
+        setSelectedActivities(prev => [...prev, desc]);
+>>>>>>> origin/main
       }
     }
     setMainServices('');
@@ -100,9 +147,16 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
   };
 
   const handleSaveInit = async () => {
+<<<<<<< HEAD
     // Validace: musí mít vybranou aspoň jednu činnost
     if (selectedActivities.length === 0) {
       showModal({ title: 'Chybí údaje', message: 'Vyberte alespoň jednu oblast podnikání ze seznamu, nebo přidejte vlastní.', type: 'error' });
+=======
+    const hasSelected = selectedActivities.length > 0;
+
+    if (!hasSelected) {
+      showModal({ title: 'Chybí údaje', message: 'Vyberte alespoň jednu oblast podnikání nebo doplňte vlastní.', type: 'error' });
+>>>>>>> origin/main
       return;
     }
 
@@ -114,7 +168,11 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
         address: aresData.address,
         bank_account: bankAccount,
         vat_regime: aresData.is_vat_payer ? 'Plátce DPH' : 'Neplátce',
+<<<<<<< HEAD
         main_services: selectedActivities,
+=======
+        main_services: selectedActivities, // Pro backend sjednotíme jako main_services
+>>>>>>> origin/main
         activities: activities,
         selected_activities: selectedActivities
       };
@@ -168,9 +226,6 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
                 <li><strong>Co budete potřebovat:</strong> Platný průkaz totožnosti (OP). Pro volné živnosti nepotřebujete dokládat kvalifikaci.</li>
                 <li><strong>Přidělení IČO:</strong> Identifikační číslo vám bude přiděleno obvykle do několika pracovních dnů (často i dříve). <strong>Jakmile ho získáte, vraťte se sem k asistentovi!</strong></li>
               </ol>
-              <p style={{ marginTop: '0.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                🌐 <a href="https://www.rzp.cz/" target="_blank" rel="noreferrer" style={{ color: 'var(--primary-color)', textDecoration: 'none' }}>Přejít na Živnostenský rejstřík (RZP.cz)</a> nebo navštívit <a href="https://obcan.portal.gov.cz/" target="_blank" rel="noreferrer" style={{ color: 'var(--primary-color)', textDecoration: 'none' }}>Portál občana</a>.
-              </p>
             </div>
           </div>
         </div>
@@ -257,6 +312,7 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
                   </button>
                 </div>
               ))}
+<<<<<<< HEAD
             </div>
 
             <div className="form-group" style={{ marginTop: '1.5rem', position: 'relative' }}>
@@ -301,9 +357,48 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
                   <span>⚠️</span> Tato činnost v CZ-NACE neexistuje nebo je příliš specifická. Zkuste jiný název.
                 </div>
               )}
+=======
+>>>>>>> origin/main
             </div>
 
-            <button onClick={handleSaveInit} disabled={saving} style={{ width: '100%', marginTop: '1rem', padding: '1rem', fontSize: '1.1rem' }}>
+            <div className="form-group" style={{ marginTop: '1.5rem', position: 'relative' }}>
+              <label>Přidat vlastní službu / Upřesnění</label>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <input
+                  type="text"
+                  value={mainServices}
+                  onChange={e => setMainServices(e.target.value)}
+                  onKeyDown={e => e.key === 'Enter' && handleAddCustomActivity()}
+                  placeholder="Napište název služby (např. Programování webů)..."
+                  style={{ flex: 1 }}
+                />
+                <button type="button" onClick={() => handleAddCustomActivity()} style={{ whiteSpace: 'nowrap' }}>Přidat</button>
+              </div>
+
+              {/* Našeptávač */}
+              {(searching || suggestions.length > 0) && (
+                <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'white', border: '1px solid #e2e8f0', borderRadius: '4px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)', zIndex: 50, marginTop: '2px', maxHeight: '200px', overflowY: 'auto' }}>
+                  {searching ? (
+                    <div style={{ padding: '0.75rem', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Hledám v CZ-NACE...</div>
+                  ) : (
+                    suggestions.map((s, idx) => (
+                      <div
+                        key={idx}
+                        onClick={() => handleAddCustomActivity(undefined, s)}
+                        style={{ padding: '0.75rem', cursor: 'pointer', borderBottom: '1px solid #f1f5f9', fontSize: '0.9rem' }}
+                        onMouseEnter={e => (e.currentTarget.style.background = '#f8fafc')}
+                        onMouseLeave={e => (e.currentTarget.style.background = 'white')}
+                      >
+                        <div style={{ fontWeight: 'bold' }}>{s.description}</div>
+                        <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Kód: {s.code}</div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+
+            <button onClick={handleSaveInit} disabled={saving} style={{ width: '100%', marginTop: '2rem', padding: '1rem', fontSize: '1.1rem' }}>
               {saving ? 'Ukládám a konfigruji AI pro vaše obory...' : 'Uložit a začít používat aplikaci'}
             </button>
           </div>

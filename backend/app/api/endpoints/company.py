@@ -62,6 +62,7 @@ def setup_company(company: CompanyCreate):
             "company_name": company.company_name,
             "address": company.address,
             "vat_regime": company.vat_regime,
+            "bank_account": company.bank_account,
             "main_services": company.main_services,
             "activities": [a.model_dump() for a in company.activities],
             "selected_activities": company.selected_activities,
