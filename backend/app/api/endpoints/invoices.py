@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException
 from app.schemas.invoice import InvoiceRequest, InvoiceResponse
 from app.services.gemini_agent import generate_invoice_data
 from app.services.pdf_service import generate_invoice_pdf
-from app.db.database import get_company_context
+from app.db.database import get_company_context, save_invoice
 import time
 
 router = APIRouter()
@@ -23,6 +23,16 @@ def generate_invoice(request: InvoiceRequest):
         filename = f"invoice_{int(time.time())}.pdf"
         pdf_url = generate_invoice_pdf(client_name, items, filename)
         
+        # 3. Persist
+        save_invoice({
+            "client_name": client_name,
+            "total_amount": invoice_data.get("total_amount", 0),
+            "due_date": invoice_data.get("due_date"),
+            "pdf_url": pdf_url,
+            "status": "vydaná",
+            "created_at": time.time()
+        })
+
         return InvoiceResponse(
             pdf_url=pdf_url,
             email_draft=invoice_data.get('email_draft', '')

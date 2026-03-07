@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException
 from app.schemas.chat import ChatRequest, ChatResponse, ActionPayload, MessageRole
 from app.services.gemini_agent import detect_chat_intent, generate_chat_response, generate_invoice_data
 from app.services.pdf_service import generate_invoice_pdf
-from app.db.database import get_company_context
+from app.db.database import get_company_context, save_invoice
 import time
 import traceback
 
@@ -31,6 +31,16 @@ def handle_chat_message(request: ChatRequest):
             reply_text = f"Fakturu jsem úspěšně vytvořil! Tady je návrh e-mailu pro klienta:\n\n{invoice_data.get('email_draft', '')}"
             action = ActionPayload(type="PDF_LINK", data={"url": pdf_url, "title": f"Faktura pro {client_name}"})
             
+            # Persist invoice
+            save_invoice({
+                "client_name": client_name,
+                "total_amount": invoice_data.get("total_amount", 0),
+                "due_date": invoice_data.get("due_date"),
+                "pdf_url": pdf_url,
+                "status": "vydaná",
+                "created_at": time.time()
+            })
+            
             return ChatResponse(reply=reply_text, action=action)
             
         elif intent == "RECORD_EXPENSE":
@@ -49,4 +59,10 @@ def handle_chat_message(request: ChatRequest):
 
     except Exception as e:
         traceback.print_exc()
+        error_msg = str(e)
+        if "429" in error_msg or "RESOURCE_EXHAUSTED" in error_msg:
+            return ChatResponse(
+                reply="Omlouvám se, ale aktuálně byly vyčerpány kvóty pro volání AI (Rate Limit). Zkuste to prosím za chvíli znovu. ☕",
+                action=None
+            )
         raise HTTPException(status_code=500, detail=str(e))

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, NavLink, Navigate } from 'react-router-dom';
 import CompanySetup from './pages/CompanySetup';
 import Dashboard from './pages/Dashboard';
+import Assistant from './pages/Assistant';
 import Settings from './pages/Settings';
 import Invoices from './pages/Invoices';
 import Taxes from './pages/Taxes';
@@ -52,12 +53,17 @@ function App() {
                 )}
                 {isInitialized && (
                   <>
-                    <li style={{ marginBottom: '1rem' }}>
-                      <NavLink to="/dashboard" className={({ isActive }) => isActive ? "active" : ""} style={{ fontSize: '1.1rem', fontWeight: 'bold' }}>
-                        💬 Hlavní pult
+                    <li style={{ marginBottom: '0.5rem' }}>
+                      <NavLink to="/dashboard" className={({ isActive }) => isActive ? "active" : ""} style={{ fontSize: '1rem', fontWeight: 'bold' }}>
+                        📊 Hlavní pult
                       </NavLink>
                     </li>
-                    <li style={{ fontSize: '0.85rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '1px', padding: '0.5rem 1rem' }}>
+                    <li style={{ marginBottom: '1rem' }}>
+                      <NavLink to="/assistant" className={({ isActive }) => isActive ? "active" : ""} style={{ fontSize: '1rem', fontWeight: 'bold' }}>
+                        💬 Asistent
+                      </NavLink>
+                    </li>
+                    <li style={{ fontSize: '0.8rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '1px', padding: '0.5rem 1rem' }}>
                       Archiv & Nástroje
                     </li>
                     <li><NavLink to="/invoices" className={({ isActive }) => isActive ? "active" : ""}>Nástroj: Faktury</NavLink></li>
@@ -89,6 +95,7 @@ function App() {
               {isInitialized && (
                 <>
                   <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/assistant" element={<Assistant />} />
                   <Route path="/settings" element={<Settings />} />
                   <Route path="/invoices" element={<Invoices />} />
                   <Route path="/taxes" element={<Taxes />} />
