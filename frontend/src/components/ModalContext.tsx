@@ -4,11 +4,12 @@ type ModalType = 'info' | 'error' | 'success' | 'confirm';
 
 interface ModalOptions {
   title: string;
-  message: string;
+  message: string | ReactNode;
   type?: ModalType;
   onConfirm?: () => void;
   confirmText?: string;
   cancelText?: string;
+  maxWidth?: string;
 }
 
 interface ModalContextType {
@@ -51,13 +52,13 @@ export const ModalProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       {children}
       {isOpen && (
         <div className="modal-overlay" onClick={hideModal}>
-          <div className="modal-content" onClick={e => e.stopPropagation()}>
+          <div className="modal-content" onClick={e => e.stopPropagation()} style={modalOptions.maxWidth ? { maxWidth: modalOptions.maxWidth } : {}}>
             <div className={`modal-header ${modalOptions.type || 'info'}`}>
               <h3>{modalOptions.title}</h3>
               <button className="close-button" onClick={hideModal}>&times;</button>
             </div>
-            <div className="modal-body">
-              <p>{modalOptions.message}</p>
+            <div className="modal-body" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
+              {typeof modalOptions.message === 'string' ? <p>{modalOptions.message}</p> : modalOptions.message}
             </div>
             <div className="modal-footer">
               {modalOptions.type === 'confirm' && (
@@ -65,8 +66,8 @@ export const ModalProvider: React.FC<{ children: ReactNode }> = ({ children }) =
                   {modalOptions.cancelText || 'Zrušit'}
                 </button>
               )}
-              <button 
-                className={`btn-primary ${modalOptions.type === 'error' ? 'btn-danger' : ''}`} 
+              <button
+                className={`btn-primary ${modalOptions.type === 'error' ? 'btn-danger' : ''}`}
                 onClick={handleConfirm}
               >
                 {modalOptions.confirmText || 'OK'}
