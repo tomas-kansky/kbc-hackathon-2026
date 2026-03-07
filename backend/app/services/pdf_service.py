@@ -2,8 +2,14 @@ from jinja2 import Environment, FileSystemLoader
 from weasyprint import HTML
 import os
 import time
+import base64
+from io import BytesIO
 from datetime import datetime
 from pathlib import Path
+try:
+    import qrcode
+except ImportError:
+    qrcode = None
 from app.db.database import get_company_context
 
 def generate_cz_iban(bank_account_str: str) -> str:
@@ -83,33 +89,43 @@ def generate_invoice_pdf(client_name: str, items: list, filename: str, due_date:
         "vat_rate": vat_rate,
         "total": total
     }
-    import qrcode
-    from io import BytesIO
-    import base64
 
-    # Generovani SPAYD stringu pro CZ QR platbu
-    # Format: SPD*1.0*ACC:{IBAN}*AM:{AMOUNT}*CC:CZK*MSG:{MSG}
-    # Pokud je IBAN k dispozici, jinak nemuzeme platny QR vygenerovat
-    iban = seller.get('iban', '').strip().replace(' ', '')
-    if not iban:
-        bank_acc = seller.get('bank_account', '').strip().replace(' ', '')
-        iban = generate_cz_iban(bank_acc)
-        
-    spayd_string = ""
+    # Generovani QR platby pres Paylibo API (certifikovany cesky QR)
+    import requests as req_lib
+    bank_account_str = seller.get('bank_account', '').strip().replace(' ', '')
     qr_base64 = ""
-    if iban:
-        amount_str = f"{total:.2f}"
-        vs = invoice_data["invoice"]["number"]
-        spayd_string = f"SPD*1.0*ACC:{iban}*AM:{amount_str}*CC:CZK*X-VS:{vs}*MSG:Faktura {vs}"
-        
-        qr = qrcode.QRCode(version=1, box_size=5, border=2)
-        qr.add_data(spayd_string)
-        qr.make(fit=True)
-        img = qr.make_image(fill_color="black", back_color="white")
-        
-        buffered = BytesIO()
-        img.save(buffered, format="PNG")
-        qr_base64 = base64.b64encode(buffered.getvalue()).decode('utf-8')
+
+    if bank_account_str and '/' in bank_account_str:
+        try:
+            account_number, bank_code = bank_account_str.split('/', 1)
+            # Pokud ma předčíslí (prefix-cislo/kod), oddělíme jen číslo bez předčíslí
+            # Paylibo přijímá prefixedAccountNumber jako samostatný parametr
+            prefix = ""
+            if '-' in account_number:
+                prefix, account_number = account_number.split('-', 1)
+            
+            vs = invoice_data["invoice"]["number"]
+            amount_str = f"{total:.2f}"
+
+            params = {
+                "accountNumber": account_number,
+                "bankCode": bank_code,
+                "amount": amount_str,
+                "currency": "CZK",
+                "vs": vs,
+                "message": f"Faktura {vs}",
+            }
+            if prefix:
+                params["prefixedAccountNumber"] = prefix
+
+            paylibo_url = "https://api.paylibo.com/paylibo/generator/czech/image"
+            resp = req_lib.get(paylibo_url, params=params, timeout=10)
+            if resp.status_code == 200 and resp.headers.get('content-type', '').startswith('image/'):
+                qr_base64 = base64.b64encode(resp.content).decode('utf-8')
+            else:
+                print(f"Paylibo API returned {resp.status_code}: {resp.text[:200]}")
+        except Exception as e:
+            print(f"QR generation via Paylibo failed: {e}")
 
     invoice_data["qr_base64"] = qr_base64
 
