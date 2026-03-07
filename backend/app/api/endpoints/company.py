@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
 from app.schemas.company import CompanyCreate, AresResponse
-from app.utils.nace import get_nace_description
+from app.utils.nace import get_nace_description, search_nace_activities
 from app.services.gemini_agent import generate_master_prompt_response
 from app.db.database import save_company_context, get_company_context, delete_company_context
 import requests
@@ -44,6 +44,13 @@ def get_ares_data(ico: str):
             raise HTTPException(status_code=500, detail="Chyba při komunikaci s ARES")
     except requests.exceptions.RequestException:
         raise HTTPException(status_code=500, detail="Nepodařilo se připojit k ARES")
+
+@router.get("/nace/search")
+def search_nace(q: str):
+    """
+    Vyhledá CZ-NACE činnosti podle textu.
+    """
+    return search_nace_activities(q)
 
 @router.post("/setup")
 def setup_company(company: CompanyCreate):

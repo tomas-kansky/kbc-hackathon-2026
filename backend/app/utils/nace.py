@@ -1,5 +1,6 @@
 import json
 import os
+import difflib
 
 # CZ-NACE fallback dictionary pro Hackathon (zkrácená verze zaměřená na nejčastější byznysy)
 # Pro plnou produkci se nyní tahá z nace.json (1765+ kódů).
@@ -54,3 +55,39 @@ def get_nace_description(code: str) -> str:
         return NACE_MAPPING[code[:2]]
         
     return f"Nespecifikovaná činnost ({code})"
+
+def search_nace_activities(query: str, limit: int = 8) -> list:
+    """
+    Vyhledá nejpodobnější NACE činnosti podle textového zadání.
+    Vrací seznam slovníků {code, description, similarity}.
+    """
+    if not query or len(query) < 2:
+        return []
+    
+    query = query.lower()
+    matches = []
+    
+    # 1. Nejprve zkusíme přímý substring match (nejpřesnější)
+    for code, desc in _EXTENDED_MAPPING.items():
+        desc_lower = desc.lower()
+        if query in desc_lower:
+            # Score založené na pozici a délce (čím dříve a čím blíž délce query, tím lépe)
+            pos = desc_lower.find(query)
+            score = 0.8 + (0.2 / (pos + 1))
+            matches.append({"code": code, "description": desc, "similarity": score})
+            
+    # 2. Pokud máme málo výsledků, zkusíme fuzzy matching přes difflib
+    if len(matches) < limit:
+        all_descs = list(_EXTENDED_MAPPING.values())
+        fuzzy_results = difflib.get_close_matches(query, all_descs, n=limit, cutoff=0.5)
+        
+        # Převod desc zpět na kód
+        desc_to_code = {v: k for k, v in _EXTENDED_MAPPING.items()}
+        for desc in fuzzy_results:
+            code = desc_to_code.get(desc)
+            if code and not any(m["code"] == code for m in matches):
+                matches.append({"code": code, "description": desc, "similarity": 0.6})
+                
+    # Seřadíme podle similarity a omezíme
+    matches = sorted(matches, key=lambda x: x["similarity"], reverse=True)
+    return matches[:limit]
