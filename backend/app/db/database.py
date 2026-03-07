@@ -14,3 +14,6 @@ def save_company_context(user_id: str, data: dict):
 
 def get_company_context(user_id: str):
     return company_collection.find_one({"user_id": user_id})
+
+def delete_company_context(user_id: str):
+    company_collection.delete_one({"user_id": user_id})
