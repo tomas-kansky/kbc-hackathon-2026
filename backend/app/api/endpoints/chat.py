@@ -2,11 +2,31 @@ from fastapi import APIRouter, HTTPException
 from app.schemas.chat import ChatRequest, ChatResponse, ActionPayload, MessageRole
 from app.services.gemini_agent import detect_chat_intent, generate_chat_response, generate_invoice_data
 from app.services.pdf_service import generate_invoice_pdf
-from app.db.database import get_company_context, save_invoice
+from app.db.database import get_company_context, save_invoice, get_chat_history, save_chat_message, clear_chat_history
 import time
 import traceback
 
 router = APIRouter()
+
+@router.get("/history")
+def get_history():
+    try:
+        # Pevně zadrátovaný uživatel pro tento prototyp
+        history = get_chat_history("default")
+        # Odebereme _id pro bezpečný návrat (už jsme udělali jako string, ale pro čistotu frontendu)
+        for h in history:
+            h.pop('_id', None)
+        return {"messages": history}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.delete("/history")
+def delete_history():
+    try:
+        clear_chat_history("default")
+        return {"status": "ok"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/message", response_model=ChatResponse)
 def handle_chat_message(request: ChatRequest):
@@ -14,6 +34,9 @@ def handle_chat_message(request: ChatRequest):
         user_msg = request.message
         context = get_company_context("default") or {}
         context_str = context.get('master_prompt', 'Žádný detailní kontext zatím neexistuje.')
+        
+        # 0. Uložit dotaz do databáze (předpokládáme single user environment, ID: 'default')
+        save_chat_message("default", "user", user_msg)
         
         # 1. Zjistit záměr textu od uživatele
         intent_model = request.model
@@ -35,6 +58,7 @@ def handle_chat_message(request: ChatRequest):
                 "email_draft": invoice_data.get('email_draft', '')
             })
             
+            save_chat_message("default", "assistant", reply_text, action.dict())
             return ChatResponse(reply=reply_text, action=action)
             
         elif intent == "RECORD_EXPENSE":
@@ -62,6 +86,7 @@ def handle_chat_message(request: ChatRequest):
                     "reasoning": reasoning
                 }
             })
+            save_chat_message("default", "assistant", reply_text, action.dict())
             return ChatResponse(reply=reply_text, action=action)
             
         else:
@@ -77,8 +102,10 @@ def handle_chat_message(request: ChatRequest):
             elif any(kw in msg_lower for kw in check_keywords):
                 action = ActionPayload(type="REDIRECT", data={"path": "/taxes/checker", "label": "Uznatelnost nákladů"})
             
+            
             new_msg = MessageRole(role="user", content=user_msg)
             reply_text = generate_chat_response(request.history + [new_msg], context_str, model=intent_model)
+            save_chat_message("default", "assistant", reply_text, action.dict() if action else None)
             return ChatResponse(reply=reply_text, action=action)
 
     except Exception as e:
@@ -94,9 +121,10 @@ def handle_chat_message(request: ChatRequest):
             if "429" in error_msg:
                 friendly_msg = f"Omlouvám se, dosáhli jsme limitu požadavků pro model{model_info}. Zkuste to prosím za chvíli znovu. ☕"
             
+            save_chat_message("default", "assistant", friendly_msg, {"type": "RETRY", "data": {"label": "Zkusit znovu", "smaller_model": True}})
             return ChatResponse(
                 reply=friendly_msg,
-                action=ActionPayload(type="RETRY", data={"label": "Zkusit znovu"})
+                action=ActionPayload(type="RETRY", data={"label": "Zkusit znovu", "smaller_model": True})
             )
             
         raise HTTPException(status_code=500, detail=str(e))

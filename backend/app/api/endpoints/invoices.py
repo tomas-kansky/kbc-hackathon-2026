@@ -44,11 +44,13 @@ def generate_invoice(request: InvoiceRequest):
 def save_final_invoice(data: dict):
     try:
         client_name = data.get('client_name')
+        client_ico = data.get('client_ico', '')
+        client_address = data.get('client_address', '')
         items = data.get('items', [])
         due_date = data.get('due_date')
         
         filename = f"invoice_final_{int(time.time())}.pdf"
-        pdf_url = generate_invoice_pdf(client_name, items, filename)
+        pdf_url = generate_invoice_pdf(client_name, items, filename, due_date=due_date, client_ico=client_ico, client_address=client_address)
         
         save_invoice({
             "client_name": client_name,
