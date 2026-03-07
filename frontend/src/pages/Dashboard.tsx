@@ -11,24 +11,31 @@ interface DashboardStats {
 
 export default function Dashboard() {
     const [stats, setStats] = useState<DashboardStats | null>(null);
+    const [deadlines, setDeadlines] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const fetchStats = async () => {
+        const fetchData = async () => {
             try {
-                const res = await api.get('/dashboard/stats');
-                setStats(res.data);
+                const [statsRes, deadlinesRes] = await Promise.all([
+                    api.get('/dashboard/stats'),
+                    api.get('/taxes/deadlines')
+                ]);
+                setStats(statsRes.data);
+                setDeadlines(deadlinesRes.data);
             } catch (err) {
-                console.error("Failed to fetch dashboard stats", err);
+                console.error("Failed to fetch dashboard data", err);
             } finally {
                 setLoading(false);
             }
         };
-        fetchStats();
+        fetchData();
     }, []);
 
     if (loading) return <div className="loader-container"><div className="loader"></div></div>;
     if (!stats) return <div>Chyba při načítání dat dashboardu.</div>;
+
+    const nextDeadline = deadlines.find(d => new Date(d.date) >= new Date());
 
     return (
         <div className="dashboard-container">
@@ -36,6 +43,15 @@ export default function Dashboard() {
                 <h1>📊 Hlavní pult</h1>
                 <p>Přehled vašeho podnikání v reálném čase</p>
             </header>
+
+            {nextDeadline && (
+                <div className="next-deadline-alert">
+                    <div className="alert-icon">🔔</div>
+                    <div className="alert-content">
+                        <strong>Nejbližší termín:</strong> {nextDeadline.title} už za <strong>{Math.ceil((new Date(nextDeadline.date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))} dní</strong> ({new Date(nextDeadline.date).toLocaleDateString('cs-CZ')})
+                    </div>
+                </div>
+            )}
 
             <div className="stats-grid">
                 <div className="stat-card primary">

@@ -20,39 +20,49 @@ def handle_chat_message(request: ChatRequest):
         
         # 2. Reakce podle záměru
         if intent == "CREATE_INVOICE":
-            # Potřebuje fakturu -> Rovnou vygenerujeme (stará logika převzatá z Invoices)
+            # Potřebuje fakturu -> Vygenerujeme data pro formulář
             invoice_data = generate_invoice_data(user_msg, context_str)
             client_name = invoice_data.get('client_name', 'Neznámý klient')
-            items = invoice_data.get('items', [])
             
-            filename = f"faktura_{int(time.time())}.pdf"
-            pdf_url = generate_invoice_pdf(client_name, items, filename)
-            
-            reply_text = f"Fakturu jsem úspěšně vytvořil! Tady je návrh e-mailu pro klienta:\n\n{invoice_data.get('email_draft', '')}"
-            action = ActionPayload(type="PDF_LINK", data={"url": pdf_url, "title": f"Faktura pro {client_name}"})
-            
-            # Persist invoice
-            save_invoice({
+            reply_text = f"Tady je návrh faktury pro **{client_name}**. Můžeš si ji zkontrolovat a upravit v našem editoru."
+            action = ActionPayload(type="DRAFT_INVOICE", data={
                 "client_name": client_name,
+                "items": invoice_data.get('items', []),
                 "total_amount": invoice_data.get("total_amount", 0),
                 "due_date": invoice_data.get("due_date"),
-                "pdf_url": pdf_url,
-                "status": "vydaná",
-                "created_at": time.time()
+                "email_draft": invoice_data.get('email_draft', '')
             })
             
             return ChatResponse(reply=reply_text, action=action)
             
         elif intent == "RECORD_EXPENSE":
-            # TODO: Později implementovat ukládání nákladů
-            reply_text = "Rozumím. Jako tvůj asistent jsem tento náklad zaznamenal. Daňově ho zpracuji v agendě."
-            # Můžeme se doptat i na daňovou uznatelnost
-            return ChatResponse(reply=reply_text)
+            # 3. Zpracovat daňovou uznatelnost přes AI a nabídnout redirect na checker
+            import re
+            amount_match = re.search(r'(\d+)', user_msg)
+            amount = float(amount_match.group(1)) if amount_match else 0
+            
+            from app.services.gemini_agent import check_tax_deductibility
+            tax_advice = check_tax_deductibility(user_msg, amount, context_str)
+            
+            is_deductible = tax_advice.get('is_deductible', False)
+            reasoning = tax_advice.get('reasoning', 'Nepodařilo se mi náklad podrobně zanalyzovat.')
+            
+            status_text = "✅ Daňově uznatelné" if is_deductible else "❌ Nedaňový náklad"
+            reply_text = f"Analyzoval jsem tvůj náklad: **{status_text}**\n\n{reasoning}\n\nPro podrobnější analýzu a uložení do evidence můžeš přejít na nástroj **Uznatelnost nákladů**."
+            
+            action = ActionPayload(type="REDIRECT", data={"path": "/taxes/checker"})
+            return ChatResponse(reply=reply_text, action=action)
             
         else:
             # Běžná konverzace (intenty GENERAL)
-            # Tady pošleme celou historii do Gemini pro přirozenou odpověď
-            # Request history includes system prompt context
+            # Pokud se uživatel ptá na termíny, nabídneme kalendář
+            tax_keywords = ['termín', 'přiznání', 'dph', 'splatnost', 'kalendář', 'kdy mám', 'daně']
+            if any(kw in user_msg.lower() for kw in tax_keywords):
+                new_msg = MessageRole(role="user", content=user_msg)
+                reply_text = generate_chat_response(request.history + [new_msg], context_str)
+                action = ActionPayload(type="REDIRECT", data={"path": "/taxes/calendar"})
+                return ChatResponse(reply=reply_text, action=action)
+
             new_msg = MessageRole(role="user", content=user_msg)
             reply_text = generate_chat_response(request.history + [new_msg], context_str)
             return ChatResponse(reply=reply_text)

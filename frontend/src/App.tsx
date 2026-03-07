@@ -5,7 +5,8 @@ import Dashboard from './pages/Dashboard';
 import Assistant from './pages/Assistant';
 import Settings from './pages/Settings';
 import Invoices from './pages/Invoices';
-import Taxes from './pages/Taxes';
+import TaxCalendar from './pages/TaxCalendar';
+import TaxChecker from './pages/TaxChecker';
 import Background from './pages/Background';
 import { ModalProvider } from './components/ModalContext';
 import api from './api';
@@ -67,7 +68,8 @@ function App() {
                       Archiv & Nástroje
                     </li>
                     <li><NavLink to="/invoices" className={({ isActive }) => isActive ? "active" : ""}>Nástroj: Faktury</NavLink></li>
-                    <li><NavLink to="/taxes" className={({ isActive }) => isActive ? "active" : ""}>Nástroj: Daně</NavLink></li>
+                    <li><NavLink to="/taxes/calendar" className={({ isActive }) => isActive ? "active" : ""}>Nástroj: Daňový kalendář</NavLink></li>
+                    <li><NavLink to="/taxes/checker" className={({ isActive }) => isActive ? "active" : ""}>Nástroj: Uznatelnost nákladů</NavLink></li>
                   </>
                 )}
               </ul>
@@ -98,7 +100,8 @@ function App() {
                   <Route path="/assistant" element={<Assistant />} />
                   <Route path="/settings" element={<Settings />} />
                   <Route path="/invoices" element={<Invoices />} />
-                  <Route path="/taxes" element={<Taxes />} />
+                  <Route path="/taxes/calendar" element={<TaxCalendar />} />
+                  <Route path="/taxes/checker" element={<TaxChecker />} />
                   <Route path="/background" element={<Background />} />
                 </>
               )}

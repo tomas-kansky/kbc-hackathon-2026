@@ -9,7 +9,8 @@ const Settings = () => {
     company_name: '',
     address: '',
     vat_regime: 'Neplátce',
-    main_services: ''
+    main_services: '',
+    bank_account: ''
   });
 
   const [activities, setActivities] = useState<any[]>([]);
@@ -68,7 +69,8 @@ const Settings = () => {
           company_name: res.data.company_name || '',
           address: res.data.address || '',
           vat_regime: res.data.vat_regime || 'Neplátce',
-          main_services: '' // Toto už nebudeme používat v inputu
+          main_services: '', // Toto už nebudeme používat v inputu
+          bank_account: res.data.bank_account || ''
         });
       }
     } catch (e) {
@@ -186,13 +188,24 @@ const Settings = () => {
           <input type="text" value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} required />
         </div>
 
-        <div className="form-group">
-          <label>Režim DPH</label>
-          <select value={form.vat_regime} onChange={e => setForm({ ...form, vat_regime: e.target.value })}>
-            <option>Neplátce</option>
-            <option>Plátce DPH</option>
-            <option>Identifikovaná osoba</option>
-          </select>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div className="form-group">
+            <label>Režim DPH</label>
+            <select value={form.vat_regime} onChange={e => setForm({ ...form, vat_regime: e.target.value })}>
+              <option>Neplátce</option>
+              <option>Plátce DPH</option>
+              <option>Identifikovaná osoba</option>
+            </select>
+          </div>
+          <div className="form-group">
+            <label>Bankovní účet</label>
+            <input
+              type="text"
+              value={form.bank_account}
+              onChange={e => setForm({ ...form, bank_account: e.target.value })}
+              placeholder="např. 123456789/0100"
+            />
+          </div>
         </div>
 
         <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '1.5rem', marginBottom: '1.5rem' }}>
