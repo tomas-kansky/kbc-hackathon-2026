@@ -1,9 +1,10 @@
 from fastapi import APIRouter, HTTPException
-from app.schemas.chat import ChatRequest, ChatResponse, ActionPayload
+from app.schemas.chat import ChatRequest, ChatResponse, ActionPayload, MessageRole
 from app.services.gemini_agent import detect_chat_intent, generate_chat_response, generate_invoice_data
 from app.services.pdf_service import generate_invoice_pdf
 from app.db.database import get_company_context
 import time
+import traceback
 
 router = APIRouter()
 
@@ -42,8 +43,10 @@ def handle_chat_message(request: ChatRequest):
             # Běžná konverzace (intenty GENERAL)
             # Tady pošleme celou historii do Gemini pro přirozenou odpověď
             # Request history includes system prompt context
-            reply_text = generate_chat_response(request.history + [{"role": "user", "content": user_msg}], context_str)
+            new_msg = MessageRole(role="user", content=user_msg)
+            reply_text = generate_chat_response(request.history + [new_msg], context_str)
             return ChatResponse(reply=reply_text)
 
     except Exception as e:
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
