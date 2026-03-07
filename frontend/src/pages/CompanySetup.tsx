@@ -76,7 +76,7 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
         setActivities(prev => {
           const alreadyHas = prev.some(a => a.code === suggestion.code);
           if (alreadyHas) return prev;
-          return [...prev, { ...suggestion, isAres: false ]];
+          return [...prev, { ...suggestion, isAres: false }];
         });
         setSelectedActivities(prev => [...prev, service]);
       } else {
@@ -122,10 +122,15 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
       };
 
       await api.post('/company/setup', payload);
-      showModal({ title: 'Hotovo', message: 'Údaje uloženy. Aplikace je připravena!', type: 'success' });
-
-      onInitSuccess();
-      navigate('/');
+      showModal({
+        title: 'Hotovo',
+        message: 'Údaje uloženy. Aplikace je připravena!',
+        type: 'success',
+        onConfirm: () => {
+          onInitSuccess();
+          navigate('/');
+        }
+      });
     } catch (err) {
       showModal({ title: 'Chyba', message: 'Chyba při ukládání nastavení.', type: 'error' });
     } finally {
