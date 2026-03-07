@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException
 from app.schemas.company import CompanyCreate, AresResponse
+from app.utils.nace import get_nace_description
 from app.services.gemini_agent import generate_master_prompt_response
 from app.db.database import save_company_context, get_company_context, delete_company_context
 import requests
@@ -17,7 +18,7 @@ def get_ares_data(ico: str):
             sidlo = data.get("sidlo", {})
             mesto = sidlo.get("nazevObce", "")
             ulice = sidlo.get("nazevUlice", "") or sidlo.get("nazevObce", "")
-            cislo_popisne = sidlo.get("cisloPopisne", "")
+            cislo_popisne = sidlo.get("cisloPopisne", "") or sidlo.get("cisloDomovni", "")
             cislo_orientacni = sidlo.get("cisloOrientacni", "")
             psc = sidlo.get("psc", "")
             
@@ -25,11 +26,15 @@ def get_ares_data(ico: str):
             address = f"{ulice} {cislo_popisne}{co}, {psc} {mesto}"
             dic = data.get("dic", None)
             
+            nace_codes = data.get("czNace", [])
+            activities = [{"code": code, "description": get_nace_description(code)} for code in nace_codes]
+            
             return AresResponse(
                 ico=ico,
                 company_name=company_name,
                 address=address,
-                dic=dic
+                dic=dic,
+                activities=activities
             )
         elif response.status_code == 404:
             raise HTTPException(status_code=404, detail="IČO nenalezeno v ARES")
@@ -49,6 +54,8 @@ def setup_company(company: CompanyCreate):
             "address": company.address,
             "vat_regime": company.vat_regime,
             "main_services": company.main_services,
+            "activities": [a.model_dump() for a in company.activities],
+            "selected_activities": company.selected_activities,
             "master_prompt": response_data.get('master_prompt', ''),
             "audit_notes": response_data.get('audit_notes', '')
         }

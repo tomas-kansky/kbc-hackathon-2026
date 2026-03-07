@@ -68,3 +68,55 @@ def check_tax_deductibility(description: str, amount: float, company_data: str) 
         ),
     )
     return json.loads(response.text)
+
+def detect_chat_intent(user_msg: str) -> str:
+    client = get_gemini_client()
+    sys_instruct = """Jsi chytrý orchestrátor. Přečti si zprávu uživatele a urči jeho ZÁMĚR.
+    Máš k dispozici tyto záměry (intenty):
+    - CREATE_INVOICE : Uživatel tě žádá o vystavení nebo vygenerování faktury za nějakou práci nebo dodání zboží.
+    - RECORD_EXPENSE : Uživatel hlásí nějaký náklad/výdaj (např. nákup notebooku, oběd) a ptá se na daně nebo to chce zaúčtovat.
+    - GENERAL : Jakákoliv jiná diskuse, dotaz na daně, podnikání, nebo běžný pozdrav.
+    
+    Vrať čistě JSON s klíčem 'intent'.
+    """
+    
+    prompt = f"Analyzuj tuto zprávu: '{user_msg}'"
+    
+    response = client.models.generate_content(
+        model='gemini-2.5-flash',
+        contents=prompt,
+        config=genai.types.GenerateContentConfig(
+            system_instruction=sys_instruct,
+            response_mime_type="application/json",
+            temperature=0.0
+        ),
+    )
+    
+    try:
+        data = json.loads(response.text)
+        return data.get('intent', 'GENERAL')
+    except:
+        return 'GENERAL'
+
+def generate_chat_response(messages: list, context_str: str) -> str:
+    client = get_gemini_client()
+    sys_instruct = f"Jsi inteligentní byznys asistent pro české OSVČ a firmy. Vystupuješ profesionálně, ale přátelsky. Kontext firmy: {context_str}"
+    
+    # Pre-format history
+    chat_history = []
+    for msg in messages:
+        # Pydantic schemas
+        role = "user" if msg.role == "user" else "model"
+        chat_history.append({"role": role, "parts": [{"text": msg.content}]})
+        
+    response = client.models.generate_content(
+        model='gemini-2.5-flash',
+        contents=chat_history,
+        config=genai.types.GenerateContentConfig(
+            system_instruction=sys_instruct,
+            temperature=0.7
+        ),
+    )
+    
+    return response.text
+
