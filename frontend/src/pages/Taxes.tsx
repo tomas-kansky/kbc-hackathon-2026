@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import api from '../api';
+import { useModal } from '../components/ModalContext';
 
 const Taxes = () => {
   const [desc, setDesc] = useState('');
   const [amount, setAmount] = useState('');
   const [loading, setLoading] = useState(false);
+  const { showModal } = useModal();
   const [result, setResult] = useState<any>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -14,7 +16,7 @@ const Taxes = () => {
       const res = await api.post('/taxes/check-expense', { description: desc, amount: parseFloat(amount) || 0 });
       setResult(res.data);
     } catch (err) {
-      console.error(err);
+      
       alert('Nejprve možná musíte nastavit profil firmy (Krok 1).');
     } finally {
       setLoading(false);

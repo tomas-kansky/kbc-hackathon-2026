@@ -1,45 +1,98 @@
+import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, NavLink, Navigate } from 'react-router-dom';
 import CompanySetup from './pages/CompanySetup';
 import Settings from './pages/Settings';
 import Invoices from './pages/Invoices';
 import Taxes from './pages/Taxes';
 import Background from './pages/Background';
+import { ModalProvider } from './components/ModalContext';
+import api from './api';
 
 function App() {
+
+  const [isInitialized, setIsInitialized] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const checkInit = async () => {
+      try {
+        const res = await api.get('/company/context');
+        if (res.data && res.data.ico) {
+          setIsInitialized(true);
+        } else {
+          setIsInitialized(false);
+        }
+      } catch(e) {
+        setIsInitialized(false);
+      }
+    };
+    checkInit();
+  }, []);
+
+  // Show a blank or loading state while determining initialization status
+  if (isInitialized === null) {
+    return <div style={{display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh'}}><div className="loader"></div></div>;
+  }
+
   return (
-    <Router>
+    <ModalProvider>
+      <Router>
       <div className="layout">
         <aside className="sidebar">
           <h2>Business AI</h2>
           {/* Hlavní navigace nahoře */}
           <nav style={{ flex: 1 }}>
             <ul>
-              <li><NavLink to="/invoices" className={({isActive}) => isActive ? "active" : ""}>Faktury</NavLink></li>
-              <li><NavLink to="/taxes" className={({isActive}) => isActive ? "active" : ""}>Daňová agenda</NavLink></li>
-              <li><NavLink to="/setup" className={({isActive}) => isActive ? "active" : ""}>1. Iniciace (ARES)</NavLink></li>
+              {!isInitialized && (
+                <li>
+                  <NavLink to="/setup" className={({isActive}) => isActive ? "active" : ""}>
+                    1. Iniciace (ARES)
+                  </NavLink>
+                </li>
+              )}
+              {isInitialized && (
+                <>
+                  <li><NavLink to="/invoices" className={({isActive}) => isActive ? "active" : ""}>Faktury</NavLink></li>
+                  <li><NavLink to="/taxes" className={({isActive}) => isActive ? "active" : ""}>Daňová agenda</NavLink></li>
+                </>
+              )}
             </ul>
           </nav>
           
           {/* Spodní navigace pro nastavení */}
-          <nav style={{ paddingBottom: '1rem', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '1rem' }}>
-            <ul>
-              <li><NavLink to="/settings" className={({isActive}) => isActive ? "active" : ""}>⚙️ Nastavení Profilu</NavLink></li>
-              <li><NavLink to="/background" className={({isActive}) => isActive ? "active" : ""} style={{color: '#64748b', fontSize: '0.85rem'}}>🔧 Pozadí (Debug)</NavLink></li>
-            </ul>
-          </nav>
+          {isInitialized && (
+            <nav style={{ paddingBottom: '1rem', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '1rem' }}>
+              <ul>
+                <li><NavLink to="/settings" className={({isActive}) => isActive ? "active" : ""}>⚙️ Nastavení Profilu</NavLink></li>
+                <li><NavLink to="/background" className={({isActive}) => isActive ? "active" : ""} style={{color: '#64748b', fontSize: '0.85rem'}}>🔧 Pozadí (Debug)</NavLink></li>
+              </ul>
+            </nav>
+          )}
         </aside>
         <main className="main-content">
           <Routes>
-            <Route path="/" element={<Navigate to="/invoices" replace />} />
-            <Route path="/setup" element={<CompanySetup />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/invoices" element={<Invoices />} />
-            <Route path="/taxes" element={<Taxes />} />
-            <Route path="/background" element={<Background />} />
+            {/* If initialized, root goes to invoices. Otherwise, it goes to setup. */}
+            <Route path="/" element={<Navigate to={isInitialized ? "/invoices" : "/setup"} replace />} />
+            
+            {!isInitialized && (
+              <Route path="/setup" element={<CompanySetup onInitSuccess={() => setIsInitialized(true)} />} />
+            )}
+            
+            {isInitialized && (
+              <>
+                <Route path="/settings" element={<Settings />} />
+                <Route path="/invoices" element={<Invoices />} />
+                <Route path="/taxes" element={<Taxes />} />
+                <Route path="/background" element={<Background />} />
+              </>
+            )}
+            
+            {/* Catch-all route to redirect back if trying to access unauthorized areas */}
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
       </div>
     </Router>
+    </ModalProvider>
   )
 }
 
