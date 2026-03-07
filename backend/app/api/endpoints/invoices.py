@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException
 from app.schemas.invoice import InvoiceRequest, InvoiceResponse
 from app.services.gemini_agent import generate_invoice_data
 from app.services.pdf_service import generate_invoice_pdf
-from app.db.database import get_company_context, save_invoice
+from app.db.database import get_company_context, save_invoice, get_unique_clients
 import time
 
 router = APIRouter()
@@ -60,5 +60,16 @@ def save_final_invoice(data: dict):
         })
         
         return {"pdf_url": pdf_url}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/clients")
+def get_clients():
+    """Získá seznam všech historických klientů pro našeptávač."""
+    try:
+        clients = get_unique_clients()
+        # Odstraníme prázdné nebo 'Neznámý klient'
+        valid_clients = [c for c in clients if c and c != 'Neznámý klient']
+        return valid_clients
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

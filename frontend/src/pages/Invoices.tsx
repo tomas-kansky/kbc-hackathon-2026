@@ -20,6 +20,24 @@ const Invoices = () => {
   const { showModal } = useModal();
   const [generatedPdf, setGeneratedPdf] = useState<string | null>(null);
 
+  // Autocomplete state
+  const [historicalClients, setHistoricalClients] = useState<string[]>([]);
+  const [filteredClients, setFilteredClients] = useState<string[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+
+  // Fetch historical clients on mount
+  useEffect(() => {
+    const fetchClients = async () => {
+      try {
+        const res = await api.get('/invoices/clients');
+        setHistoricalClients(res.data || []);
+      } catch (err) {
+        console.error("Failed to fetch historical clients", err);
+      }
+    };
+    fetchClients();
+  }, []);
+
   // Load draft from navigation state if available
   useEffect(() => {
     if (location.state && location.state.draft) {
@@ -30,6 +48,28 @@ const Invoices = () => {
       setEmailDraft(draft.email_draft || '');
     }
   }, [location.state]);
+
+  // Handle client name change and filtering
+  const handleClientNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setClientName(value);
+
+    if (value.length >= 1) {
+      const filtered = historicalClients.filter(c =>
+        c.toLowerCase().includes(value.toLowerCase())
+      );
+      setFilteredClients(filtered);
+      setShowSuggestions(true);
+    } else {
+      setFilteredClients([]);
+      setShowSuggestions(false);
+    }
+  };
+
+  const selectClient = (name: string) => {
+    setClientName(name);
+    setShowSuggestions(false);
+  };
 
   const handleAddItem = () => {
     setItems([...items, { description: '', quantity: 1, unit_price: 0 }]);
@@ -76,15 +116,45 @@ const Invoices = () => {
       </p>
 
       <form onSubmit={handleSave} className="invoice-form">
-        <div className="form-group">
+        <div className="form-group" style={{ position: 'relative' }}>
           <label>Odběratel</label>
           <input
             type="text"
             value={clientName}
-            onChange={e => setClientName(e.target.value)}
+            onChange={handleClientNameChange}
+            onFocus={() => {
+              if (clientName.length >= 1 && filteredClients.length > 0) setShowSuggestions(true);
+            }}
+            onBlur={() => {
+              // Timeout allows click on suggestion to register before hiding
+              setTimeout(() => setShowSuggestions(false), 200);
+            }}
             placeholder="Jméno nebo název firmy"
             required
+            autoComplete="off"
           />
+
+          {/* Autocomplete Suggestions */}
+          {showSuggestions && filteredClients.length > 0 && (
+            <div style={{
+              position: 'absolute', top: '100%', left: 0, right: 0,
+              background: 'white', border: '1px solid #e2e8f0', borderRadius: '4px',
+              boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)', zIndex: 50, marginTop: '2px',
+              maxHeight: '200px', overflowY: 'auto'
+            }}>
+              {filteredClients.map((client, idx) => (
+                <div
+                  key={idx}
+                  onClick={() => selectClient(client)}
+                  style={{ padding: '0.75rem', cursor: 'pointer', borderBottom: '1px solid #f1f5f9', fontSize: '0.95rem' }}
+                  onMouseEnter={e => (e.currentTarget.style.background = '#f8fafc')}
+                  onMouseLeave={e => (e.currentTarget.style.background = 'white')}
+                >
+                  {client}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="form-group">
