@@ -40,7 +40,7 @@ export default function Dashboard() {
     return (
         <div className="dashboard-container">
             <header className="page-header">
-                <h1>📊 Dashboard</h1>
+                <h1>📊 Hlavní pult</h1>
                 <p>Přehled vašeho podnikání v reálném čase</p>
             </header>
 

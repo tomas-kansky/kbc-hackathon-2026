@@ -51,16 +51,17 @@ const Settings = () => {
     try {
       const res = await api.get('/company/context');
       if (res.data) {
-        const allActs = res.data.activities || [];
-        const selActs = res.data.selected_activities || [];
+        const aresActs = res.data.activities || [];
+        const selected = res.data.selected_activities || [];
+        const mainServs = res.data.main_services || [];
 
-        setActivities(allActs);
-        setSelectedActivities(selActs);
+        setActivities(aresActs.map((a: any) => ({ ...a, isAres: true })));
+        setSelectedActivities(selected);
 
-        // Custom aktivity jsou ty, které jsou v selected_activities, ale nejsou v activities (NACE)
-        const naceDescs = allActs.map((a: any) => a.description);
-        const customs = selActs.filter((s: string) => !naceDescs.includes(s));
-        setCustomActivities(customs);
+        // Custom aktivity jsou ty, které jsou v main_services, ale nejsou v ARES listu (podle jména)
+        const aresNames = aresActs.map((a: any) => a.description);
+        const custom = mainServs.filter((s: string) => !aresNames.includes(s));
+        setCustomActivities(custom);
 
         setForm({
           ico: res.data.ico || '',
@@ -75,19 +76,24 @@ const Settings = () => {
     }
   }
 
-  const handleAddCustomActivity = (code?: string, suggestion?: any) => {
-    const desc = suggestion ? suggestion.description : newService.trim();
-    if (!desc) return;
+  const handleAddCustomActivity = (e?: React.FormEvent, suggestion?: any) => {
+    if (e) e.preventDefault();
 
-    if (suggestion) {
-      if (!activities.find(a => a.code === suggestion.code)) {
-        setActivities(prev => [...prev, { ...suggestion, isAres: false }]);
-        setSelectedActivities(prev => [...prev, suggestion.description]);
-      }
-    } else {
-      if (!customActivities.includes(desc) && !selectedActivities.includes(desc)) {
-        setCustomActivities(prev => [...prev, desc]);
-        setSelectedActivities(prev => [...prev, desc]);
+    // Pokud přidáváme ze sugesce, použijeme její description
+    const service = suggestion ? suggestion.description : newService.trim();
+    if (!service) return;
+
+    if (!customActivities.includes(service) && !activities.some(a => a.description === service)) {
+      if (suggestion) {
+        setActivities(prev => {
+          const alreadyHas = prev.some(a => a.code === suggestion.code);
+          if (alreadyHas) return prev;
+          return [...prev, { ...suggestion, isAres: false }];
+        });
+        setSelectedActivities(prev => [...prev, service]);
+      } else {
+        setCustomActivities(prev => [...prev, service]);
+        setSelectedActivities(prev => [...prev, service]);
       }
     }
     setNewService('');
@@ -110,8 +116,9 @@ const Settings = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    // Validace
     if (selectedActivities.length === 0) {
-      showModal({ title: 'Chybí údaje', message: 'Vyberte alespoň jednu oblast podnikání.', type: 'error' });
+      showModal({ title: 'Chybí údaje', message: 'Vyberte alespoň jednu oblast podnikání ze seznamu, nebo doplňte vlastní.', type: 'error' });
       return;
     }
 
@@ -179,25 +186,24 @@ const Settings = () => {
           <input type="text" value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} required />
         </div>
 
-        <div className="form-group" style={{ marginBottom: '2rem', padding: '1rem', background: '#fff', borderRadius: '8px', border: '1px solid #3b82f6' }}>
-          <label style={{ fontWeight: 600, color: '#1e40af' }}>🏦 Bankovní účet (pro faktury)</label>
-          <input
-            type="text"
-            value={form.bank_account}
-            onChange={e => setForm({ ...form, bank_account: e.target.value })}
-            placeholder="např. 123456789/0100"
-            style={{ marginTop: '0.5rem' }}
-          />
-          <p style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.25rem' }}>Toto číslo se bude automaticky vkládat na vaše generované faktury.</p>
-        </div>
-
-        <div className="form-group">
-          <label>Režim DPH</label>
-          <select value={form.vat_regime} onChange={e => setForm({ ...form, vat_regime: e.target.value })}>
-            <option>Neplátce</option>
-            <option>Plátce DPH</option>
-            <option>Identifikovaná osoba</option>
-          </select>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div className="form-group">
+            <label>Režim DPH</label>
+            <select value={form.vat_regime} onChange={e => setForm({ ...form, vat_regime: e.target.value })}>
+              <option>Neplátce</option>
+              <option>Plátce DPH</option>
+              <option>Identifikovaná osoba</option>
+            </select>
+          </div>
+          <div className="form-group">
+            <label>Bankovní účet</label>
+            <input
+              type="text"
+              value={form.bank_account}
+              onChange={e => setForm({ ...form, bank_account: e.target.value })}
+              placeholder="např. 123456789/0100"
+            />
+          </div>
         </div>
 
         <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '1.5rem', marginBottom: '1.5rem' }}>
@@ -270,12 +276,19 @@ const Settings = () => {
               type="text"
               value={newService}
               onChange={e => setNewService(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleAddCustomActivity()}
+              onKeyDown={e => e.key === 'Enter' && handleAddCustomActivity(e)}
               placeholder="např. Programování webů..."
               style={{ flex: 1 }}
             />
-            <button type="button" onClick={() => handleAddCustomActivity()} style={{ whiteSpace: 'nowrap' }}>Přidat</button>
+            <button type="button" onClick={(e) => handleAddCustomActivity(e)} style={{ whiteSpace: 'nowrap' }}>Přidat</button>
           </div>
+
+          {/* Feedback pro nenalezené činnosti */}
+          {!searching && newService.length >= 3 && suggestions.length === 0 && (
+            <div style={{ marginTop: '0.5rem', color: '#ef4444', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <span>⚠️</span> Tato činnost v CZ-NACE neexistuje nebo je příliš specifická. Zkuste jiný název.
+            </div>
+          )}
 
           {/* Našeptávač */}
           {(searching || suggestions.length > 0) && (
@@ -300,7 +313,7 @@ const Settings = () => {
           )}
         </div>
 
-        <button type="submit" disabled={loading} style={{ marginTop: '1.5rem', width: '100%' }}>
+        <button type="submit" disabled={loading} style={{ marginTop: '1rem', width: '100%' }}>
           {loading && <div className="loader"></div>}
           Uložit změny
         </button>
