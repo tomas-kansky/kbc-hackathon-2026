@@ -9,3 +9,4 @@ pymongo
 requests
 jinja2
 weasyprint
+qrcode[pil]
