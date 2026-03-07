@@ -53,7 +53,7 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
       const res = await api.get(`/company/ares/${ico}`);
       setAresData(res.data);
       if (res.data.activities) {
-        setActivities(res.data.activities);
+        setActivities(res.data.activities.map((a: any) => ({ ...a, isAres: true })));
         // Defaultně zaškrtneme všechny získané aktivity
         setSelectedActivities(res.data.activities.map((a: any) => a.description));
       }
@@ -69,17 +69,17 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
     const service = suggestion ? suggestion.description : mainServices.trim();
     if (!service) return;
 
-    if (!customActivities.includes(service)) {
-      setCustomActivities(prev => [...prev, service]);
-      setSelectedActivities(prev => [...prev, service]);
-
-      // Pokud to byla sugesce, přidáme i kód do listu aktivit (pro backend)
+    if (!customActivities.includes(service) && !activities.some(a => a.description === service)) {
       if (suggestion) {
         setActivities(prev => {
           const alreadyHas = prev.some(a => a.code === suggestion.code);
           if (alreadyHas) return prev;
-          return [...prev, { code: suggestion.code, description: suggestion.description }];
+          return [...prev, { ...suggestion, isAres: false }];
         });
+        setSelectedActivities(prev => [...prev, service]);
+      } else {
+        setCustomActivities(prev => [...prev, service]);
+        setSelectedActivities(prev => [...prev, service]);
       }
     }
     setMainServices('');
@@ -218,9 +218,21 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
                       <small style={{ color: 'var(--text-secondary)' }}>CZ-NACE kód: {act.code}</small>
                     </span>
                   </label>
-                  <span style={{ fontSize: '0.8rem', color: '#10b981', background: '#ecfdf5', padding: '2px 8px', borderRadius: '4px' }}>
-                    ✓ Synchronizováno s ARES
-                  </span>
+                  {act.isAres ? (
+                    <span style={{ fontSize: '0.8rem', color: '#10b981', background: '#ecfdf5', padding: '2px 8px', borderRadius: '4px' }}>
+                      ✓ Synchronizováno s ARES
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setActivities(prev => prev.filter(a => a.code !== act.code));
+                        setSelectedActivities(prev => prev.filter(s => s !== act.description));
+                      }}
+                      style={{ padding: '4px 8px', background: 'transparent', color: '#ef4444', border: 'none', cursor: 'pointer', fontSize: '1.2rem' }}
+                    >
+                      &times;
+                    </button>
+                  )}
                 </div>
               ))}
 

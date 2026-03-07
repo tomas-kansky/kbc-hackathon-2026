@@ -56,7 +56,7 @@ const Settings = () => {
         const selected = res.data.selected_activities || [];
         const mainServs = res.data.main_services || [];
 
-        setActivities(aresActs);
+        setActivities(aresActs.map((a: any) => ({ ...a, isAres: true })));
         setSelectedActivities(selected);
 
         // Custom aktivity jsou ty, které jsou v main_services, ale nejsou v ARES listu (podle jména)
@@ -85,17 +85,17 @@ const Settings = () => {
     const service = suggestion ? suggestion.description : newService.trim();
     if (!service) return;
 
-    if (!customActivities.includes(service)) {
-      setCustomActivities(prev => [...prev, service]);
-      setSelectedActivities(prev => [...prev, service]);
-
-      // Pokud to byla sugesce, přidáme i kód do listu aktivit (pro backend)
+    if (!customActivities.includes(service) && !activities.some(a => a.description === service)) {
       if (suggestion) {
         setActivities(prev => {
           const alreadyHas = prev.some(a => a.code === suggestion.code);
           if (alreadyHas) return prev;
-          return [...prev, { code: suggestion.code, description: suggestion.description }];
+          return [...prev, { ...suggestion, isAres: false }];
         });
+        setSelectedActivities(prev => [...prev, service]);
+      } else {
+        setCustomActivities(prev => [...prev, service]);
+        setSelectedActivities(prev => [...prev, service]);
       }
     }
     setNewService('');
@@ -226,9 +226,23 @@ const Settings = () => {
                     <small style={{ color: 'var(--text-secondary)' }}>CZ-NACE kód: {act.code}</small>
                   </span>
                 </label>
-                <span style={{ fontSize: '0.8rem', color: '#10b981', background: '#ecfdf5', padding: '2px 8px', borderRadius: '4px' }}>
-                  ✓ Synchronizováno s ARES
-                </span>
+                {act.isAres ? (
+                  <span style={{ fontSize: '0.8rem', color: '#10b981', background: '#ecfdf5', padding: '2px 8px', borderRadius: '4px' }}>
+                    ✓ Synchronizováno s ARES
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActivities(prev => prev.filter(a => a.code !== act.code));
+                      setSelectedActivities(prev => prev.filter(s => s !== act.description));
+                    }}
+                    style={{ padding: '4px 8px', background: 'transparent', color: '#ef4444', border: 'none', cursor: 'pointer', fontSize: '1.2rem' }}
+                    title="Odebrat"
+                  >
+                    &times;
+                  </button>
+                )}
               </div>
             ))}
 
