@@ -38,6 +38,9 @@ def save_tax_deadlines(user_id: str, deadlines: list):
         for d in deadlines:
             d["user_id"] = user_id
         tax_deadlines_collection.insert_many(deadlines)
+        for d in deadlines:
+            if "_id" in d:
+                d["_id"] = str(d["_id"])
 
 def get_tax_deadlines(user_id: str):
     docs = list(tax_deadlines_collection.find({"user_id": user_id}).sort("date", 1))

@@ -39,3 +39,26 @@ def generate_invoice(request: InvoiceRequest):
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/save-final")
+def save_final_invoice(data: dict):
+    try:
+        client_name = data.get('client_name')
+        items = data.get('items', [])
+        due_date = data.get('due_date')
+        
+        filename = f"invoice_final_{int(time.time())}.pdf"
+        pdf_url = generate_invoice_pdf(client_name, items, filename)
+        
+        save_invoice({
+            "client_name": client_name,
+            "total_amount": sum(item.get('quantity', 0) * item.get('unit_price', 0) for item in items),
+            "due_date": due_date,
+            "pdf_url": pdf_url,
+            "status": "vydaná",
+            "created_at": time.time()
+        })
+        
+        return {"pdf_url": pdf_url}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))

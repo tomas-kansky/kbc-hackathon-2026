@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import api from '../api';
 import { useModal } from '../components/ModalContext';
 
@@ -11,7 +11,7 @@ interface Message {
     };
 }
 
-const Dashboard = () => {
+const Assistant = () => {
     const [messages, setMessages] = useState<Message[]>([
         { role: 'assistant', content: 'Dobrý den! Jsem váš osobní business asistent. Pomohu vám s fakturací, účetnictvím, daněmi a provozem. Co pro vás mohu udělat?' }
     ]);
@@ -152,4 +152,4 @@ const Dashboard = () => {
     );
 };
 
-export default Dashboard;
+export default Assistant;
