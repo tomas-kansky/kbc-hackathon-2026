@@ -244,24 +244,25 @@ const Settings = () => {
           <input type="text" value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} required />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-          <div className="form-group">
-            <label>Režim DPH</label>
-            <select value={form.vat_regime} onChange={e => setForm({ ...form, vat_regime: e.target.value })}>
-              <option>Neplátce</option>
-              <option>Plátce DPH</option>
-              <option>Identifikovaná osoba</option>
-            </select>
-          </div>
-          <div className="form-group">
-            <label>Bankovní účet</label>
-            <input
-              type="text"
-              value={form.bank_account}
-              onChange={e => setForm({ ...form, bank_account: e.target.value })}
-              placeholder="např. 123456789/0100"
-            />
-          </div>
+        <div className="form-group" style={{ marginBottom: '2rem', padding: '1rem', background: '#fff', borderRadius: '8px', border: '1px solid #3b82f6' }}>
+          <label style={{ fontWeight: 600, color: '#1e40af' }}>🏦 Bankovní účet (pro faktury)</label>
+          <input
+            type="text"
+            value={form.bank_account}
+            onChange={e => setForm({ ...form, bank_account: e.target.value })}
+            placeholder="např. 123456789/0100"
+            style={{ marginTop: '0.5rem' }}
+          />
+          <p style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.25rem' }}>Toto číslo se bude automaticky vkládat na vaše generované faktury.</p>
+        </div>
+
+        <div className="form-group">
+          <label>Režim DPH</label>
+          <select value={form.vat_regime} onChange={e => setForm({ ...form, vat_regime: e.target.value })}>
+            <option>Neplátce</option>
+            <option>Plátce DPH</option>
+            <option>Identifikovaná osoba</option>
+          </select>
         </div>
 
         <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '1.5rem', marginBottom: '1.5rem' }}>

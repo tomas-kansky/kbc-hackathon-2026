@@ -33,7 +33,7 @@ def generate_invoice_pdf(client_name: str, items: list, filename: str) -> str:
             "address": seller.get('address', 'Neuvedeno'),
             "city": "", 
             "ico": seller.get('ico', 'Neuvedeno'),
-            "dic": seller.get('dic', 'CZ' + seller.get('ico', '')) if is_vat_payer else ""
+            "dic": seller.get('dic') or (('CZ' + seller.get('ico', '')) if is_vat_payer else "")
         },
         "customer": {
             "name": client_name,
@@ -43,15 +43,15 @@ def generate_invoice_pdf(client_name: str, items: list, filename: str) -> str:
             "dic": ""
         },
         "payment": {
-            "bank_name": "Komerční banka", # Default pro demo
+            "bank_name": seller.get('bank_name', 'Banka neuvedena'),
             "account": seller.get('bank_account', 'Neuvedeno').split('/')[0] if '/' in seller.get('bank_account', '') else seller.get('bank_account', 'Neuvedeno'),
             "bank_code": seller.get('bank_account', '').split('/')[1] if '/' in seller.get('bank_account', '') else "",
-            "iban": "", 
+            "iban": seller.get('iban', ''), 
         },
         "invoice": {
             "number": f"2024{int(time.time()) % 10000:04d}",
             "issue_date": datetime.now().strftime('%d.%m.%Y'),
-            "due_date": (datetime.now()).strftime('%d.%m.%Y'), 
+            "due_date": datetime.now().strftime('%d.%m.%Y'), 
             "note": "Děkujeme za spolupráci."
         },
         "items": items_formatted,
