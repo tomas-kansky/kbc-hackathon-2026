@@ -9,6 +9,7 @@ class CompanyBase(BaseModel):
     ico: str
     company_name: Optional[str] = None
     address: Optional[str] = None
+    bank_account: Optional[str] = None
     vat_regime: str
     main_services: List[str]
     activities: List[NaceActivity] = []

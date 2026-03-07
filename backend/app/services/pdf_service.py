@@ -25,6 +25,7 @@ def generate_invoice_pdf(client_name: str, items: list, filename: str) -> str:
     seller_ico = seller.get('ico', 'Neuvedeno')
     seller_address = seller.get('address', 'Neuvedeno')
     seller_vat = seller.get('vat_regime', 'Neplátce')
+    seller_bank = seller.get('bank_account', 'Neuvedeno')
 
     pdf = InvoicePDF()
     
@@ -88,6 +89,12 @@ def generate_invoice_pdf(client_name: str, items: list, filename: str) -> str:
 
     pdf.set_xy(col1, pdf.get_y())
     pdf.cell(90, 5, f"Režim DPH: {seller_vat}")
+    pdf.ln(5)
+    
+    pdf.set_xy(col1, pdf.get_y())
+    pdf.set_font(main_font, 'B', 10)
+    pdf.cell(90, 5, f"Bankovní účet: {seller_bank}")
+    pdf.set_font(main_font, '', 10)
     pdf.ln(15)
 
     # Dates
@@ -138,8 +145,8 @@ def generate_invoice_pdf(client_name: str, items: list, filename: str) -> str:
     
     pdf.ln(15)
     pdf.set_font(main_font, '', 10)
-    pdf.cell(0, 5, 'Platbu prosím poukažte na bankovní účet vystavovatele viz výše.', ln=1)
-    pdf.cell(0, 5, 'Vygenerováno asistentem.', ln=1)
+    pdf.cell(0, 5, f'Platbu prosím poukažte na účet: {seller_bank}', ln=1, align='C')
+    pdf.cell(0, 5, 'Děkujeme za spolupráci.', ln=1, align='C')
 
     output_dir = "static"
     os.makedirs(output_dir, exist_ok=True)
