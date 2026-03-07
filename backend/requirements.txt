@@ -7,3 +7,5 @@ python-dotenv
 fpdf2
 pymongo
 requests
+jinja2
+weasyprint

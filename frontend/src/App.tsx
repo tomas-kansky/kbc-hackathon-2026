@@ -56,7 +56,7 @@ function App() {
                   <>
                     <li style={{ marginBottom: '0.5rem' }}>
                       <NavLink to="/dashboard" className={({ isActive }) => isActive ? "active" : ""} style={{ fontSize: '1rem', fontWeight: 'bold' }}>
-                        📊 Hlavní pult
+                        📊 Dashboard
                       </NavLink>
                     </li>
                     <li style={{ marginBottom: '1rem' }}>
@@ -65,11 +65,11 @@ function App() {
                       </NavLink>
                     </li>
                     <li style={{ fontSize: '0.8rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '1px', padding: '0.5rem 1rem' }}>
-                      Archiv & Nástroje
+                      Agenda
                     </li>
-                    <li><NavLink to="/invoices" className={({ isActive }) => isActive ? "active" : ""}>Nástroj: Faktury</NavLink></li>
-                    <li><NavLink to="/taxes/calendar" className={({ isActive }) => isActive ? "active" : ""}>Nástroj: Daňový kalendář</NavLink></li>
-                    <li><NavLink to="/taxes/checker" className={({ isActive }) => isActive ? "active" : ""}>Nástroj: Uznatelnost nákladů</NavLink></li>
+                    <li><NavLink to="/invoices" className={({ isActive }) => isActive ? "active" : ""}>Faktury</NavLink></li>
+                    <li><NavLink to="/taxes/calendar" className={({ isActive }) => isActive ? "active" : ""}>Daňový kalendář</NavLink></li>
+                    <li><NavLink to="/taxes/checker" className={({ isActive }) => isActive ? "active" : ""}>Uznatelnost nákladů</NavLink></li>
                   </>
                 )}
               </ul>
