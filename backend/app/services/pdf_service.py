@@ -4,14 +4,16 @@ from datetime import datetime
 from app.db.database import get_company_context
 
 class InvoicePDF(FPDF):
+    main_font = "Arial" # Default fallback
+    
     def header(self):
-        self.set_font('Roboto', 'B', 20)
+        self.set_font(self.main_font, 'B', 20)
         self.cell(0, 15, 'FAKTURA / DAŇOVÝ DOKLAD', border=0, ln=1, align='L')
         self.ln(5)
 
     def footer(self):
         self.set_y(-15)
-        self.set_font('Roboto', '', 8)
+        self.set_font(self.main_font, '', 8)
         self.set_text_color(128, 128, 128)
         self.cell(0, 10, f'Strana {self.page_no()}', 0, 0, 'C')
 
@@ -25,7 +27,6 @@ def generate_invoice_pdf(client_name: str, items: list, filename: str) -> str:
     seller_vat = seller.get('vat_regime', 'Neplátce')
 
     pdf = InvoicePDF()
-    pdf.add_page()
     
     font_path = os.path.join(os.path.dirname(__file__), '..', 'utils', 'fonts', 'Roboto-Regular.ttf')
     font_bold_path = os.path.join(os.path.dirname(__file__), '..', 'utils', 'fonts', 'Roboto-Bold.ttf')
@@ -36,6 +37,9 @@ def generate_invoice_pdf(client_name: str, items: list, filename: str) -> str:
         main_font = "Roboto"
     else:
         main_font = "Arial"
+
+    pdf.main_font = main_font
+    pdf.add_page()
 
     pdf.set_font(main_font, '', 10)
     
