@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import api from '../api';
+import { useModal } from '../components/ModalContext';
 
 const Invoices = () => {
   const [textInput, setTextInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const { showModal } = useModal();
   const [result, setResult] = useState<any>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -13,7 +15,7 @@ const Invoices = () => {
       const res = await api.post('/invoices/generate', { text_input: textInput });
       setResult(res.data);
     } catch (err) {
-      console.error(err);
+      
       alert('Nejprve možná musíte nastavit profil firmy (Krok 1).');
     } finally {
       setLoading(false);

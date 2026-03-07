@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useModal } from '../components/ModalContext';
 import api from '../api';
 
 const Settings = () => {
@@ -14,6 +15,7 @@ const Settings = () => {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const navigate = useNavigate();
+  const { showModal } = useModal();
 
   useEffect(() => {
     fetchContext();
@@ -32,7 +34,7 @@ const Settings = () => {
         });
       }
     } catch (e) {
-      console.error("No profile yet", e);
+      
     }
   }
 
@@ -46,8 +48,8 @@ const Settings = () => {
       setSuccess(true);
       fetchContext();
     } catch (err) {
-      console.error(err);
-      alert('Chyba při ukládání nastavení.');
+      
+      showModal({ title: 'Chyba', message: 'Chyba při ukládání nastavení.', type: 'error' });
     } finally {
       setLoading(false);
     }
@@ -60,7 +62,7 @@ const Settings = () => {
         alert("Kontext kompletně vymazán.");
         window.location.href = '/setup';
       } catch (err) {
-        console.error(err);
+        
         alert("Chyba při mazání.");
       }
     }
