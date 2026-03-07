@@ -16,6 +16,7 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
   const [activities, setActivities] = useState<any[]>([]);
   const [selectedActivities, setSelectedActivities] = useState<string[]>([]);
   const [mainServices, setMainServices] = useState('');
+  const [customActivities, setCustomActivities] = useState<string[]>([]);
 
   const [saving, setSaving] = useState(false);
   const navigate = useNavigate();
@@ -40,6 +41,23 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
     }
   };
 
+  const handleAddCustomActivity = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const service = mainServices.trim();
+    if (!service) return;
+
+    if (!customActivities.includes(service)) {
+      setCustomActivities(prev => [...prev, service]);
+      setSelectedActivities(prev => [...prev, service]);
+    }
+    setMainServices('');
+  };
+
+  const handleRemoveCustomActivity = (desc: string) => {
+    setCustomActivities(prev => prev.filter(a => a !== desc));
+    setSelectedActivities(prev => prev.filter(a => a !== desc));
+  };
+
   const handleActivityToggle = (desc: string) => {
     setSelectedActivities(prev =>
       prev.includes(desc)
@@ -49,26 +67,20 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
   };
 
   const handleSaveInit = async () => {
-    // Validace: musí mít vybranou aspoň jednu činnost nebo vlastní text
-    const hasSelectedAres = selectedActivities.length > 0;
-    const hasCustomText = mainServices.trim().length > 0;
-
-    if (!hasSelectedAres && !hasCustomText) {
-      showModal({ title: 'Chybí údaje', message: 'Vyberte alespoň jednu oblast podnikání ze seznamu, nebo doplňte vlastní (Další služby).', type: 'error' });
+    // Validace: musí mít vybranou aspoň jednu činnost
+    if (selectedActivities.length === 0) {
+      showModal({ title: 'Chybí údaje', message: 'Vyberte alespoň jednu oblast podnikání ze seznamu, nebo přidejte vlastní.', type: 'error' });
       return;
     }
 
     setSaving(true);
     try {
-      const customServicesArray = mainServices.split(',').map(s => s.trim()).filter(s => s);
-      const finalServices = [...selectedActivities, ...customServicesArray];
-
       const payload = {
         ico: aresData.ico,
         company_name: aresData.company_name,
         address: aresData.address,
         vat_regime: aresData.is_vat_payer ? 'Plátce DPH' : 'Neplátce',
-        main_services: finalServices,
+        main_services: selectedActivities,
         activities: activities,
         selected_activities: selectedActivities
       };
@@ -144,10 +156,11 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
               Toto jsou oblasti činnosti zjištěné z ARES. Zaškrtněte nebo odškrtněte to, čemu se aktuálně reálně věnujete. Pro AI je to klíčové.
             </p>
 
-            {activities.length > 0 ? (
-              <div style={{ marginBottom: '2rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {activities.map((act) => (
-                  <label key={act.code} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', cursor: 'pointer', fontWeight: 'normal' }}>
+            <div style={{ marginBottom: '2rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              {/* Sekce ARES aktivit */}
+              {activities.map((act) => (
+                <div key={act.code} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', padding: '0.75rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
+                  <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', cursor: 'pointer', fontWeight: 'normal', margin: 0 }}>
                     <input
                       type="checkbox"
                       checked={selectedActivities.includes(act.description)}
@@ -159,20 +172,48 @@ const CompanySetup: React.FC<CompanySetupProps> = ({ onInitSuccess }) => {
                       <small style={{ color: 'var(--text-secondary)' }}>CZ-NACE kód: {act.code}</small>
                     </span>
                   </label>
-                ))}
-              </div>
-            ) : (
-              <p style={{ color: '#f59e0b', marginBottom: '1rem' }}>ARES neobsahoval žádné CZ-NACE záznamy o oborech činnosti.</p>
-            )}
+                  <span style={{ fontSize: '0.8rem', color: '#10b981', background: '#ecfdf5', padding: '2px 8px', borderRadius: '4px' }}>
+                    ✓ Synchronizováno s ARES
+                  </span>
+                </div>
+              ))}
+
+              {/* Sekce vlastních aktivit */}
+              {customActivities.map((act, idx) => (
+                <div key={`custom-${idx}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', padding: '0.75rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer', fontWeight: 'normal', margin: 0 }}>
+                    <input
+                      type="checkbox"
+                      checked={selectedActivities.includes(act)}
+                      onChange={() => handleActivityToggle(act)}
+                      style={{ width: '20px', height: '20px', cursor: 'pointer' }}
+                    />
+                    <strong>{act}</strong>
+                  </label>
+                  <button
+                    onClick={() => handleRemoveCustomActivity(act)}
+                    style={{ padding: '4px 8px', background: 'transparent', color: '#ef4444', border: 'none', cursor: 'pointer', fontSize: '1.2rem' }}
+                    title="Odebrat"
+                  >
+                    &times;
+                  </button>
+                </div>
+              ))}
+            </div>
 
             <div className="form-group" style={{ marginTop: '1.5rem' }}>
-              <label>Další služby / Upřesnění (volitelné)</label>
-              <input
-                type="text"
-                value={mainServices}
-                onChange={e => setMainServices(e.target.value)}
-                placeholder="Napište další oblasti vlastními slovy, oddělte čárkou..."
-              />
+              <label>Přidat vlastní službu / Upřesnění</label>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <input
+                  type="text"
+                  value={mainServices}
+                  onChange={e => setMainServices(e.target.value)}
+                  onKeyDown={e => e.key === 'Enter' && handleAddCustomActivity()}
+                  placeholder="Napište název služby (např. Programování webů)..."
+                  style={{ flex: 1 }}
+                />
+                <button onClick={() => handleAddCustomActivity()} style={{ whiteSpace: 'nowrap' }}>Přidat</button>
+              </div>
             </div>
 
             <button onClick={handleSaveInit} disabled={saving} style={{ width: '100%', marginTop: '1rem', padding: '1rem', fontSize: '1.1rem' }}>
