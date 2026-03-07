@@ -32,3 +32,6 @@
 ## 🌿 6. Git Flow
 - Vždy pracuj na nové branchi: `feat/<název-funkce>` nebo `fix/<název-chyby>`.
 - Commity dělej často a s jasným popisem (např. `feat: add invoice pydantic model`).
+
+## Programovací Styl
+- Použij instrukce v `instructions.md` jak psát čistý, čitelný a udržitelný kód.
