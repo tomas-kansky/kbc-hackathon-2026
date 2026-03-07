@@ -22,4 +22,5 @@ class AresResponse(BaseModel):
     company_name: str
     address: str
     dic: Optional[str] = None
+    is_vat_payer: bool = False
     activities: List[NaceActivity] = []

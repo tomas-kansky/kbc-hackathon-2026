@@ -25,6 +25,7 @@ def get_ares_data(ico: str):
             co = f"/{cislo_orientacni}" if cislo_orientacni else ""
             address = f"{ulice} {cislo_popisne}{co}, {psc} {mesto}"
             dic = data.get("dic", None)
+            is_vat_payer = data.get("seznamRegistraci", {}).get("stavZdrojeDph") == "AKTIVNI"
             
             nace_codes = data.get("czNace", [])
             activities = [{"code": code, "description": get_nace_description(code)} for code in nace_codes]
@@ -34,6 +35,7 @@ def get_ares_data(ico: str):
                 company_name=company_name,
                 address=address,
                 dic=dic,
+                is_vat_payer=is_vat_payer,
                 activities=activities
             )
         elif response.status_code == 404:
