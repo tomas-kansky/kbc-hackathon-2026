@@ -87,6 +87,7 @@ const Settings = () => {
   const handleAddCustomActivity = (e?: React.FormEvent, suggestion?: any) => {
     if (e) e.preventDefault();
 
+    // Pokud přidáváme ze sugesce, použijeme její description
     const service = suggestion ? suggestion.description : newService.trim();
     if (!service) return;
 
@@ -193,25 +194,24 @@ const Settings = () => {
           <input type="text" value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} required />
         </div>
 
-        <div className="form-group" style={{ marginBottom: '2rem', padding: '1rem', background: '#fff', borderRadius: '8px', border: '1px solid #3b82f6' }}>
-          <label style={{ fontWeight: 600, color: '#1e40af' }}>🏦 Bankovní účet (pro faktury)</label>
-          <input
-            type="text"
-            value={form.bank_account}
-            onChange={e => setForm({ ...form, bank_account: e.target.value })}
-            placeholder="např. 123456789/0100"
-            style={{ marginTop: '0.5rem' }}
-          />
-          <p style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.25rem' }}>Toto číslo se bude automaticky vkládat na vaše generované faktury.</p>
-        </div>
-
-        <div className="form-group">
-          <label>Režim DPH</label>
-          <select value={form.vat_regime} onChange={e => setForm({ ...form, vat_regime: e.target.value })}>
-            <option>Neplátce</option>
-            <option>Plátce DPH</option>
-            <option>Identifikovaná osoba</option>
-          </select>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div className="form-group">
+            <label>Režim DPH</label>
+            <select value={form.vat_regime} onChange={e => setForm({ ...form, vat_regime: e.target.value })}>
+              <option>Neplátce</option>
+              <option>Plátce DPH</option>
+              <option>Identifikovaná osoba</option>
+            </select>
+          </div>
+          <div className="form-group">
+            <label>Bankovní účet</label>
+            <input
+              type="text"
+              value={form.bank_account}
+              onChange={e => setForm({ ...form, bank_account: e.target.value })}
+              placeholder="např. 123456789/0100"
+            />
+          </div>
         </div>
 
         <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '1.5rem', marginBottom: '1.5rem' }}>
@@ -284,17 +284,19 @@ const Settings = () => {
               type="text"
               value={newService}
               onChange={e => setNewService(e.target.value)}
-              onKeyDown={e => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleAddCustomActivity();
-                }
-              }}
+              onKeyDown={e => e.key === 'Enter' && handleAddCustomActivity(e)}
               placeholder="např. Programování webů..."
               style={{ flex: 1 }}
             />
-            <button type="button" onClick={() => handleAddCustomActivity()} style={{ whiteSpace: 'nowrap' }}>Přidat</button>
+            <button type="button" onClick={(e) => handleAddCustomActivity(e)} style={{ whiteSpace: 'nowrap' }}>Přidat</button>
           </div>
+
+          {/* Feedback pro nenalezené činnosti */}
+          {!searching && newService.length >= 3 && suggestions.length === 0 && (
+            <div style={{ marginTop: '0.5rem', color: '#ef4444', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <span>⚠️</span> Tato činnost v CZ-NACE neexistuje nebo je příliš specifická. Zkuste jiný název.
+            </div>
+          )}
 
           {/* Našeptávač */}
           {(searching || suggestions.length > 0) && (
@@ -317,16 +319,9 @@ const Settings = () => {
               )}
             </div>
           )}
-
-          {/* Feedback pro nenalezené činnosti */}
-          {!searching && newService.length >= 3 && suggestions.length === 0 && (
-            <div style={{ marginTop: '0.5rem', color: '#ef4444', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <span>⚠️</span> Tato činnost v CZ-NACE neexistuje nebo je příliš specifická. Zkuste jiný název.
-            </div>
-          )}
         </div>
 
-        <button type="submit" disabled={loading} style={{ marginTop: '1.5rem', width: '100%' }}>
+        <button type="submit" disabled={loading} style={{ marginTop: '1rem', width: '100%' }}>
           {loading && <div className="loader"></div>}
           Uložit změny
         </button>

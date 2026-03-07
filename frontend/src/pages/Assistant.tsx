@@ -15,6 +15,47 @@ interface Message {
 
 const MODEL_SEQUENCE = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest'];
 
+const GuideContent = () => (
+    <div style={{ fontSize: '0.95rem', lineHeight: '1.6', color: 'var(--text-main)', textAlign: 'left', paddingRight: '0.5rem' }}>
+        <h4 style={{ margin: '0 0 0.5rem', color: 'var(--primary-color)' }}>Daně:</h4>
+        <ul style={{ paddingLeft: '1.5rem', marginBottom: '1rem', marginTop: 0 }}>
+            <li>Vysvětlím ti pravidla DPH, daně z příjmu, kontrolního hlášení a dalších daní.</li>
+            <li>Pomohu posoudit daňovou uznatelnost nákladů.</li>
+            <li>Upozorním tě na důležité termíny a povinnosti pro OSVČ.</li>
+            <li>Poradím s volbou mezi paušálními a skutečnými výdaji.</li>
+        </ul>
+
+        <h4 style={{ margin: '0 0 0.5rem', color: 'var(--primary-color)' }}>Účetnictví a evidence:</h4>
+        <ul style={{ paddingLeft: '1.5rem', marginBottom: '1rem', marginTop: 0 }}>
+            <li>Pomohu s evidencí příjmů a výdajů.</li>
+            <li>Kategorizuji transakce a analyzuji bankovní exporty.</li>
+            <li>Vysvětlím účetní pojmy a pomohu s cashflow analýzou.</li>
+        </ul>
+
+        <h4 style={{ margin: '0 0 0.5rem', color: 'var(--primary-color)' }}>Fakturace:</h4>
+        <ul style={{ paddingLeft: '1.5rem', marginBottom: '1rem', marginTop: 0 }}>
+            <li>Mohu ti pomoci generovat faktury a kontrolovat jejich správnost (včetně DPH požadavků).</li>
+            <li>Připravím text e-mailu pro klienta.</li>
+        </ul>
+
+        <h4 style={{ margin: '0 0 0.5rem', color: 'var(--primary-color)' }}>Podnikatelský backoffice:</h4>
+        <ul style={{ paddingLeft: '1.5rem', marginBottom: '1rem', marginTop: 0 }}>
+            <li>Pomohu s vytvářením jednoduchých smluv (např. NDA, smlouva o dílo).</li>
+            <li>Připravím nabídky a cenové kalkulace pro klienty.</li>
+        </ul>
+
+        <h4 style={{ margin: '0 0 0.5rem', color: 'var(--primary-color)' }}>Podnikatelská analytika:</h4>
+        <ul style={{ paddingLeft: '1.5rem', marginBottom: '1rem', marginTop: 0 }}>
+            <li>Pomohu odhadnout cenu zakázky, analyzovat historické projekty a sledovat rentabilitu.</li>
+            <li>Mohu ti dát doporučení ohledně cenotvorby.</li>
+        </ul>
+
+        <p style={{ background: '#f8fafc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0', marginTop: '1.5rem', fontWeight: 500 }}>
+            Jsem tu, abych ti poskytoval praktické, strukturované a srozumitelné rady a navigoval tě k efektivním nástrojům v rámci naší aplikace.
+        </p>
+    </div>
+);
+
 export default function Assistant() {
     const [messages, setMessages] = useState<Message[]>([]);
     const [input, setInput] = useState('');
@@ -101,13 +142,25 @@ export default function Assistant() {
         <div style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 4rem)', background: '#ffffff', borderRadius: '12px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)', overflow: 'hidden' }}>
 
             {/* Hlavička Dashboardu */}
-            <div style={{ padding: '1.5rem 2rem', borderBottom: '1px solid var(--border-color)', background: '#f8fafc' }}>
-                <h1 style={{ margin: 0, fontSize: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <span>💬</span> Dashboard
-                </h1>
-                <p style={{ margin: '0.25rem 0 0 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                    Řekněte asistentovi, co potřebujete – fakturu, zaúčtovat výdaj, nebo zeptejte se na daně.
-                </p>
+            {/* Hlavička Dashboardu */}
+            <div style={{ padding: '1.5rem 2rem', borderBottom: '1px solid var(--border-color)', background: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                    <h1 style={{ margin: 0, fontSize: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <span>💬</span> Dashboard
+                    </h1>
+                    <p style={{ margin: '0.25rem 0 0 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+                        Řekněte asistentovi, co potřebujete – fakturu, zaúčtovat výdaj, nebo zeptejte se na daně.
+                    </p>
+                </div>
+                <button
+                    onClick={() => showModal({ title: 'Co asistent umí?', message: <GuideContent />, type: 'info', confirmText: 'Rozumím', maxWidth: '700px' })}
+                    style={{ background: 'transparent', border: '1px solid var(--border-color)', borderRadius: '8px', cursor: 'pointer', fontSize: '1.2rem', padding: '0.5rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)', transition: 'all 0.2s', fontWeight: 500 }}
+                    title="Návod, co asistent umí"
+                    onMouseOver={e => { e.currentTarget.style.background = 'white'; e.currentTarget.style.color = 'var(--text-main)'; e.currentTarget.style.borderColor = '#cbd5e1'; }}
+                    onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--text-secondary)'; e.currentTarget.style.borderColor = 'var(--border-color)'; }}
+                >
+                    <span>📖</span>
+                </button>
             </div>
 
             {/* Chat Area */}

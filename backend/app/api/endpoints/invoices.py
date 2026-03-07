@@ -75,7 +75,6 @@ def save_final_invoice(data: dict):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
 @router.get("/clients")
 def get_clients():
     """Získá seznam všech historických klientů pro našeptávač."""
