@@ -32,6 +32,10 @@ def get_invoices():
         doc["_id"] = str(doc["_id"])
     return docs
 
+def get_unique_clients():
+    """Vrátí seznam unikátních názvů klientů (odběratelů) z historie faktur."""
+    return invoice_collection.distinct("client_name")
+
 def save_tax_deadlines(user_id: str, deadlines: list):
     tax_deadlines_collection.delete_many({"user_id": user_id})
     if deadlines:
